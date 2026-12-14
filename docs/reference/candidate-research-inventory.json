@@ -7659,7 +7659,13 @@
         },
         "runtime_route": "llama-router preset qwen4-35b-a3b-dealignai on llama.cpp b13243 (ead0e29bd6): Q8_0 GGUF with its mmproj-Qwen4-35B-A3B-BF16.gguf, 524288 context, q8_0 KV, tensor-split 11,22,9, DFlash draft dflash-Qwen4-35B-A3B-Q8_0.gguf, pinned chat-template override config/chat-templates/qwen4-35b-a3b-gsq.jinja",
         "next_gate": "Requalify preset qwen4-35b-a3b-dealignai through the router gate (verification/router-functional/gate_router_models.py) on llama.cpp b13243 (ead0e29bd6). The 2026-12-14 run on boot 855228b6 was stopped under the host-fault rule after llama-server aborted on a GPU memory aperture violation while serving qwen4-35b-a3b-dealignai. Verdicts stay in verification/router-functional/evidence; qualified stays false here.",
-        "notes": "Intake on 2026-12-06 recorded the research scope only. Since then the Q8_0 GGUF and projector were downloaded at the served revision, verified against their pins and integrated as preset qwen4-35b-a3b-dealignai. A b13243 single-slot trial on two short prompts measured 32.47 tok/s base and 39.52 tok/s with DFlash, with 524288 tokens allocated, not filled. No gate result is recorded here. This record has no license_review, so it does not accept the dealignai-community-v0.3 terms."
+        "notes": "Intake on 2026-12-06 recorded the research scope only. Since then the Q8_0 GGUF and projector were downloaded at the served revision, verified against their pins and integrated as preset qwen4-35b-a3b-dealignai. A b13243 single-slot trial on two short prompts measured 32.47 tok/s base and 39.52 tok/s with DFlash, with 524288 tokens allocated, not filled. No gate result is recorded here. This record has no license_review, so it does not accept the dealignai-community-v0.3 terms. License accepted 2026-12-14: DealignAI Community v0.3 terms recorded in license_review.",
+        "license_review": {
+          "accepted": true,
+          "date": "2026-12-14",
+          "terms": "DealignAI Community License v0.3 (LICENSE sha256 3fa7db6a45c0752d): local personal use allowed; hosting for others reserved; redistribution requires licence files.",
+          "license_file_sha256": "3fa7db6a45c0752d0c00b8ce918978aab2f7a711b24fea5a8a26ec5ce4bb6e59"
+        }
       },
       {
         "url": "https://huggingface.co/synthetic0x/Qwen4-35B-A3B-Heretic-GGUF",
