@@ -1,7 +1,7 @@
 {
   "additional_research_queue": {
-    "integrity": "User-submitted identifiers. An entry marked investigated carries its recorded research; entries researched in an intake batch cite the revision they were read at, with no weight download or remote code execution. Integrated entries name the router alias that loads them. An entry with a license_review stays download_admission blocked until that review records acceptance. No entry is qualified. Separate from the historical assessed-inventory and submission-batch counts.",
-    "unique_repository_count": 126,
+    "integrity": "User-submitted identifiers, plus integrated checkpoints that entered through a qualification set without a submitted URL; their notes say so. An entry marked investigated carries its recorded research; entries researched in an intake batch cite the revision they were read at, with no weight download or remote code execution. Integrated entries name the router alias that loads them. An entry with a license_review stays download_admission blocked until that review records acceptance. No entry is qualified. Separate from the historical assessed-inventory and submission-batch counts.",
+    "unique_repository_count": 127,
     "unique_collection_count": 1,
     "collection_entries": [
       {
@@ -5174,18 +5174,16 @@
           "Enumerate complete quantization tiers and shard sets, review exact checkpoint license terms, and check maintained llama.cpp support and per-device memory budgets before selecting or acquiring artifacts.",
           "Repository-name labels are not evidence of architecture, parameter counts, task quality or runtime support; assess this exact variant independently of similarly named sources."
         ],
-        "download_admission": "blocked",
+        "download_admission": "admitted",
         "download_request": {
           "requested": true,
-          "state": "blocked",
-          "admitted": false,
-          "downloaded": false,
-          "blockers": [
-            "Published weight-license terms are reviewed for local research; exact conversion lineage/artifact integrity and acquisition/runtime/placement admission remain separate and unproved."
-          ]
+          "state": "downloaded",
+          "admitted": true,
+          "downloaded": true,
+          "blockers": []
         },
-        "next_gate": "Reconcile existing IQ1_M metadata/current stat and the required shared Engram alias, then bind selected serialized metadata/types, actual binary and admitted exact-artifact integrity/current-boot per-device offload/cache/indexer/workspace placement. Independent reader/compiler acceptance remains HOLD. Only separately admitted missing native/role/performance proof follows; no duplicate transfer or activation is authorized.",
-        "notes": "Intake only. Exact user URL and namespace preserved. All five usual stages are requested, not admitted or completed. No source pin, license acceptance, artifact acquisition, implementation, local qualification or routing change is inferred or performed. Source investigation complete. Exact migrated logical six-shard sets, publisher allocation/type names and old-fork distinction are pinned. Historical IQ1_M torrent metadata/current stat do not alter canonical blocked acquisition or qualification. ISTA-prefix documentation-test admission heuristic mismatch is reported, not obeyed.",
+        "next_gate": "Qualify preset deepseek-v41-flash-ista through the router gate (verification/router-functional/gate_router_models.py). GPU runs are paused after the 2026-12-14 GPU memory fault on qwen4-35b-a3b-dealignai; qualified stays false here.",
+        "notes": "Intake only. Exact user URL and namespace preserved. All five usual stages are requested, not admitted or completed. No source pin, license acceptance, artifact acquisition, implementation, local qualification or routing change is inferred or performed. Source investigation complete. Exact migrated logical six-shard sets, publisher allocation/type names and old-fork distinction are pinned. Historical IQ1_M torrent metadata/current stat do not alter canonical blocked acquisition or qualification. ISTA-prefix documentation-test admission heuristic mismatch is reported, not obeyed. 2026-12-14: every local file's SHA-256 equals the publisher's LFS SHA-256 at the pinned revision; the shared Engram table (one inode, read in full) is file 6 of the set. Integrated as router preset deepseek-v41-flash-ista.",
         "license_review": {
           "accepted": true,
           "declared_license": "mit",
@@ -5215,7 +5213,7 @@
           "acceptance_scope": "Published MIT terms for local research/evaluation only; no artifact or execution admission."
         },
         "revision": "65d53bc8be65123e255ff02f3ded958b6dbf54fd",
-        "checked_at": "2026-11-06T21:33:40.182427+00:00",
+        "checked_at": "2026-12-14",
         "architecture": "DeepseekV41ForCausalLM / deepseek41; upstream-layout per-tensor GSQ-RCO mixed GGUF, shared IQ4_NL Engram as required sixth shard; static recognition only",
         "metadata": {
           "source_packet": "/home/typhoon/.hermes/cache/verification/frankenstein-autonomous-source-progress-nnkzcm5g/deepseek-gsq-recovery-xzsju3y1/02/source-disposition.json",
@@ -5347,7 +5345,9 @@
           "auxiliary_workspace_display_headroom_current_occupancy": "UNKNOWN",
           "native_identity": "UNKNOWN",
           "placement_verified": false
-        }
+        },
+        "license": "mit (Hub card metadata)",
+        "runtime_route": "llama-router preset deepseek-v41-flash-ista on llama.cpp b13243 (ead0e29bd6): IQ1_M six-file GGUF whose file 6 is a hard link to the shared Engram table, text only, 524288 context with q8_0 KV, placed at load by --fit (fit-target 1280,1280,3840 MiB) with lazy mmap reads; chat template config/chat-templates/deepseek-v41-flash.jinja."
       },
       {
         "priority": "immediate",
@@ -6084,19 +6084,16 @@
           "Pin derivative/source licenses, complete artifact sets and digests; establish native architecture/format support and per-device memory headroom.",
           "Implement the smallest supported local path, then perform admitted serialized functional and role-appropriate comparative checks; keep routing activation separate."
         ],
-        "download_admission": "blocked",
+        "download_admission": "admitted",
         "download_request": {
           "requested": true,
-          "state": "blocked",
-          "admitted": false,
-          "downloaded": false,
-          "blockers": [
-            "The canonical intake has no accepted exact-artifact acquisition/runtime/placement decision for this recovered request.",
-            "Existing on-disk candidates and prior out-of-band receipts must be reconciled; immediate priority is not proof of admission or completion."
-          ]
+          "state": "downloaded",
+          "admitted": true,
+          "downloaded": true,
+          "blockers": []
         },
-        "next_gate": "Reconcile the existing flat Coder files/projector with the reusable shared Engram and required sixth alias, then bind selected serialized 192-expert order/shapes/types/template and actual binary provenance. Independent reader/compiler acceptance remains HOLD; current-boot host/workload and per-device partial GPU residency/RAM-offload budgets and exact artifact admission precede separately admitted native/coding-agentic/vision qualification. No duplicate transfer or activation is authorized.",
-        "notes": "Recovered explicit immediate request; registration date is not the original request date. Original request message IDs: 123197,123151. All five stages are requested; this record does not establish absence of out-of-band files, model capability or live activation. Source investigation complete: exact pruning selection and complete six-file/Engram contract pinned. Effective 1-bit label includes removed experts; no base/Coder equivalence or local score is inferred. Existing flat-file/current-stat receipts are reconciled without acquiring duplicates or changing canonical blocked flags. Historical ISTA validator admission heuristic mismatch is reported.",
+        "next_gate": "Qualify preset deepseek-v41-flash-coder-ista through the router gate (verification/router-functional/gate_router_models.py). GPU runs are paused after the 2026-12-14 GPU memory fault on qwen4-35b-a3b-dealignai; qualified stays false here.",
+        "notes": "Recovered explicit immediate request; registration date is not the original request date. Original request message IDs: 123197,123151. All five stages are requested; this record does not establish absence of out-of-band files, model capability or live activation. Source investigation complete: exact pruning selection and complete six-file/Engram contract pinned. Effective 1-bit label includes removed experts; no base/Coder equivalence or local score is inferred. Existing flat-file/current-stat receipts are reconciled without acquiring duplicates or changing canonical blocked flags. Historical ISTA validator admission heuristic mismatch is reported. 2026-12-14: every local file's SHA-256 equals the publisher's LFS SHA-256 at the pinned revision; the shared Engram table (one inode, read in full) is file 6 of the set. Integrated as router preset deepseek-v41-flash-coder-ista.",
         "license_review": {
           "accepted": true,
           "declared_license": "mit",
@@ -6127,7 +6124,7 @@
           "acceptance_scope": "Published MIT terms for local research/evaluation only; no artifact or execution admission."
         },
         "revision": "54229d38d588a66d1c6cff08af7b281b9326c656",
-        "checked_at": "2026-11-06T21:38:03.664713+00:00",
+        "checked_at": "2026-12-14",
         "architecture": "DeepseekV41ForCausalLM / deepseek41; expert-pruned Coder with 192/384 routed experts per layer, inherited mixed IQ2_XXS types and shared IQ4_NL Engram; static only",
         "metadata": {
           "source_packet": "/home/typhoon/.hermes/cache/verification/frankenstein-autonomous-source-progress-nnkzcm5g/deepseek-gsq-recovery-xzsju3y1/03/source-disposition.json",
@@ -6255,7 +6252,9 @@
           "auxiliary_workspace_display_headroom_current_occupancy": "UNKNOWN",
           "native_identity": "UNKNOWN",
           "placement_verified": false
-        }
+        },
+        "license": "mit (Hub card metadata)",
+        "runtime_route": "llama-router preset deepseek-v41-flash-coder-ista on llama.cpp b13243 (ead0e29bd6): IQ2_XXS six-file GGUF whose file 6 is a hard link to the shared Engram table, with mmproj-DeepSeek-V4.1-Flash-1017-BF16.gguf, 524288 context with q8_0 KV, placed at load by --fit (fit-target 1280,1280,3840 MiB) with lazy mmap reads; chat template config/chat-templates/deepseek-v41-flash.jinja."
       },
       {
         "url": "https://huggingface.co/Abiray/DeepSeek-V4.1-Flash-1017-Uncensored-GSQ-RCO-IQ2_XXS-GGUF",
@@ -7348,8 +7347,8 @@
         "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
         "repository": "unsloth/Qwen4-35B-A3B-GGUF",
         "source_host": "huggingface",
-        "state": "queued",
-        "investigated": false,
+        "state": "investigated",
+        "investigated": true,
         "qualified": false,
         "submitted": "2026-12-03",
         "requested_actions": [
@@ -7372,33 +7371,38 @@
           "basis": "Start this implementation as the first new-model work after the forward router cutover is verified. Qualify it on the verified serving runtime after the artifact gates pass; do not hold unrelated eligible alias checks.",
           "caveat": "This priority does not admit artifact acquisition, model execution, or routing activation."
         },
+        "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+        "checked_at": "2026-12-14",
+        "license": "apache-2.0 (Hub card metadata)",
+        "architecture": "qwen4exp (GGUF header); Qwen4-35B-A3B MoE, base Qwen/Qwen4-35B-A3B",
         "research_question": "Which complete two-shard quantization works with the selected llama.cpp backend and fits the host at a practical context for text, tools and optional vision?",
         "research_scope": [
           "Publisher metadata for 742bc191ff171a5678cc369d5d82436612426e23 identifies Qwen/Qwen4-35B-A3B, qwen4exp, and an Apache-2.0 label; review exact derivative and base terms before admission.",
-          "Compare both shards of each published main-weight tier, excluding auxiliaries: UD-Q4_K_M 35.18 GB / 32.77 GiB, UD-Q6_K 50.95 GB / 47.45 GiB, UD-Q8_K_XL 62.29 GB / 58.01 GiB. Screen Q8 first against the documented approximately 64 GiB aggregate across three GPUs; Q8 leaves little nominal headroom. Test per-device placement and context/cache/workspace costs; compare Q6 and Q4 if Q8 does not fit. No tier is selected.",
+          "Compare both shards of each published main-weight tier, excluding auxiliaries: UD-Q4_K_M 35.18 GB / 32.77 GiB, UD-Q6_K 50.95 GB / 47.45 GiB, UD-Q8_K_XL 62.29 GB / 58.01 GiB. Screen Q8 first against the documented approximately 64 GiB aggregate across three GPUs; Q8 leaves little nominal headroom. Test per-device placement and context/cache/workspace costs; compare Q6 and Q4 if Q8 does not fit. No tier was selected at intake.",
           "Budget the F16 vision projector (0.84 GiB) and the separately listed Q8_0 MTP head (1.87 GiB) separately; confirm dependency, split and runtime support before pairing any companion.",
-          "The llama.cpp architecture registry contains qwen4exp at working 05b9db8310 and rollout-source 59b716523f. Verify exact GGUF shards, tensor types/layout, template, ROCm placement and separate text/tool and vision profiles; source registration does not establish a successful load."
+          "The llama.cpp architecture registry contains qwen4exp at working 05b9db8310 and rollout-source 59b716523f. Verify exact GGUF shards, tensor types/layout, template, ROCm placement and separate text/tool and vision profiles; source registration does not establish a successful load.",
+          "Served revision 3260a77d6f04ad2a5b227b1915b6a1d148140fad (Hub check 2026-12-14: public, not gated, Apache-2.0, base Qwen/Qwen4-35B-A3B, GGUF architecture qwen4exp). Selected tier UD-Q6_K: Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf is 29,186,981,984 bytes (sha256 7a514ffeccea084e...) and -00002-of-00002.gguf is 21,760,487,616 bytes (sha256 537fac733dd30320...), 47.45 GiB together. The projector mmproj-F16.gguf is 899,283,200 bytes (sha256 3805de49141d2695...).",
+          "This repository also supplies the DFlash draft that six of the seven Qwen4-35B-A3B presets share: MTP/dflash-Qwen4-35B-A3B-Q8_0.gguf, 431,124,544 bytes (sha256 641fb7844ce53711...).",
+          "Hub LFS sizes and SHA-256 at the served revision equal the config/qualification-integrity.json pins for all four files (checked 2026-12-14); the downloaded copies were SHA-256 verified against those pins."
         ],
-        "download_admission": "blocked",
+        "download_admission": "admitted",
         "download_request": {
           "requested": true,
-          "state": "blocked",
-          "admitted": false,
-          "downloaded": false,
-          "blockers": [
-            "Exact-source terms, complete selected-artifact compatibility, and per-device fit are not established.",
-            "Separate artifact acquisition admission is required."
-          ]
+          "state": "downloaded",
+          "admitted": true,
+          "downloaded": true,
+          "blockers": []
         },
-        "next_gate": "After the forward router cutover is verified, start the exact-source license and GGUF checks, then select and budget the complete shard set and any required projector before admitted acquisition and qualification on the verified serving runtime.",
-        "notes": "Intake only. Sizes are revision-pinned publisher file metadata, not downloaded or inspected weights. No live compatibility, fit or qualification has been established."
+        "runtime_route": "llama-router preset qwen4-35b-a3b on llama.cpp b13243 (ead0e29bd6): UD-Q6_K two-file GGUF with mmproj-F16.gguf, 524288 context, f16 KV, DFlash draft dflash-Qwen4-35B-A3B-Q8_0.gguf, pinned chat-template override config/chat-templates/qwen4-35b-a3b-unsloth.jinja",
+        "next_gate": "Requalify preset qwen4-35b-a3b through the router gate (verification/router-functional/gate_router_models.py) on llama.cpp b13243 (ead0e29bd6). The 2026-12-14 run on boot 855228b6 was stopped under the host-fault rule after llama-server aborted on a GPU memory aperture violation while serving qwen4-35b-a3b-dealignai. Verdicts stay in verification/router-functional/evidence; qualified stays false here.",
+        "notes": "Intake on 2026-12-03 recorded revision-pinned publisher metadata only. Since then the UD-Q6_K files, projector and DFlash draft were downloaded at the served revision, verified against their pins and integrated as preset qwen4-35b-a3b. The qualification plan record shows 524288 context with f16 KV and the DFlash draft at 35.6 tok/s, with the router gate and vision passed; that record predates the router-gate run now in progress."
       },
       {
         "url": "https://huggingface.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED",
         "repository": "OBLITERATUS/Qwen4-35B-A3B-OBLITERATED",
         "source_host": "huggingface",
-        "state": "queued",
-        "investigated": false,
+        "state": "investigated",
+        "investigated": true,
         "qualified": false,
         "submitted": "2026-12-04",
         "requested_actions": [
@@ -7421,25 +7425,29 @@
           "basis": "Operator-requested implementation and qualification order after the verified forward router cutover. Unsloth remains first; eligible existing-alias checks are independent.",
           "caveat": "Priority does not admit acquisition, model execution, or routing activation."
         },
+        "revision": "f0e908ccd78b6138c1282bf95c45c3750c72a148",
+        "checked_at": "2026-12-14",
+        "license": "apache-2.0 (Hub card metadata)",
+        "architecture": "qwen4exp (Hub GGUF metadata); Qwen4-35B-A3B MoE, base Qwen/Qwen4-35B-A3B",
         "research_question": "Can this exact checkpoint be served as a compatible llama.cpp GGUF at a tier within this host’s budget?",
         "research_scope": [
           "Hub metadata observed 2026-12-04 at e933657bd3d583d63f6f45333f68a47b7f87408f labels the repository Apache-2.0; confirm pinned derivative and base terms before acquisition.",
           "The 3 listed numbered Safetensors main-weight shards total 111.93 GB / 104.24 GiB, exceeding the documented 64 GiB nominal aggregate GPU budget before cache or workspaces. Confirm completeness against the pinned weight index.",
-          "The observed listing has no GGUF. Verify an exact-checkpoint GGUF or a supported conversion, tokenizer/template and any required companions against the verified llama.cpp runtime; then select and budget a complete native tier. The Transformers model type alone is not compatibility evidence."
+          "The observed listing has no GGUF. Verify an exact-checkpoint GGUF or a supported conversion, tokenizer/template and any required companions against the verified llama.cpp runtime; then select and budget a complete native tier. The Transformers model type alone is not compatibility evidence.",
+          "Served revision f0e908ccd78b6138c1282bf95c45c3750c72a148 (Hub check 2026-12-14: public, not gated, Apache-2.0, base Qwen/Qwen4-35B-A3B, GGUF architecture qwen4exp) adds the published Q8_0 GGUF that the e933657bd3 listing lacked: gguf/Qwen4-35B-A3B-OBLITERATED-Q8_0.gguf, 59,078,051,040 bytes (sha256 00c78cce93bba25a...). It is served as published, without a local conversion.",
+          "Hub LFS size and SHA-256 equal the config/qualification-integrity.json pin (checked 2026-12-14). Vision uses the unsloth mmproj-F16.gguf; the preset has no speculative draft."
         ],
-        "download_admission": "blocked",
+        "download_admission": "admitted",
         "download_request": {
           "requested": true,
-          "state": "blocked",
-          "admitted": false,
-          "downloaded": false,
-          "blockers": [
-            "Exact-source terms, native GGUF or supported conversion, and a budgeted artifact set are not established.",
-            "Separate acquisition admission is required."
-          ]
+          "state": "downloaded",
+          "admitted": true,
+          "downloaded": true,
+          "blockers": []
         },
-        "next_gate": "After the forward router cutover is verified: Verify exact terms and a compatible native GGUF or conversion, then select a complete quantized tier within the per-device and storage budgets. Qualify only after acquisition and native execution are admitted.",
-        "notes": "Pending intake with preliminary publisher file-list metadata only. No weights accessed, selected, downloaded, served or qualified during intake."
+        "runtime_route": "llama-router preset qwen4-35b-a3b-obliterated on llama.cpp b13243 (ead0e29bd6): published Q8_0 GGUF with the unsloth mmproj-F16.gguf, 524288 context, q8_0 KV, tensor-split 11,22,9, no speculative draft, chat template embedded in the GGUF (no override)",
+        "next_gate": "Requalify preset qwen4-35b-a3b-obliterated through the router gate (verification/router-functional/gate_router_models.py) on llama.cpp b13243 (ead0e29bd6). The 2026-12-14 run on boot 855228b6 was stopped under the host-fault rule after llama-server aborted on a GPU memory aperture violation while serving qwen4-35b-a3b-dealignai. Verdicts stay in verification/router-functional/evidence; qualified stays false here.",
+        "notes": "Intake on 2026-12-04 recorded preliminary publisher file-list metadata only. Since then the published Q8_0 GGUF was downloaded at the served revision, verified against its pin and integrated as preset qwen4-35b-a3b-obliterated. No throughput or gate result is recorded here."
       },
       {
         "url": "https://huggingface.co/orcarouter/Qwen4-35B-A3B-abliterated-GGUF",
@@ -7493,8 +7501,8 @@
         "url": "https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored",
         "repository": "OpenUncensored/Qwen4-35B-A3B-Uncensored",
         "source_host": "huggingface",
-        "state": "queued",
-        "investigated": false,
+        "state": "investigated",
+        "investigated": true,
         "qualified": false,
         "submitted": "2026-12-04",
         "requested_actions": [
@@ -7517,25 +7525,29 @@
           "basis": "Operator-requested implementation and qualification order after the verified forward router cutover. Unsloth remains first; eligible existing-alias checks are independent.",
           "caveat": "Priority does not admit acquisition, model execution, or routing activation."
         },
+        "revision": "0b86787a3396095bc19ab2746ac58040ee53cc01",
+        "checked_at": "2026-12-14",
+        "license": "apache-2.0 (Hub card metadata)",
+        "architecture": "Qwen4MoeForConditionalGeneration (model_type qwen4_moe) safetensors, base Qwen/Qwen4-35B-A3B; served as a local Q8_0 GGUF conversion",
         "research_question": "Can this exact checkpoint be served as a compatible llama.cpp GGUF at a tier within this host’s budget?",
         "research_scope": [
           "Hub metadata observed 2026-12-04 at 15ce532f46dc7bf6a542b48f87fc869454c16046 labels the repository Apache-2.0; confirm pinned derivative and base terms before acquisition.",
           "The 33 listed numbered Safetensors main-weight shards total 113.65 GB / 105.84 GiB, exceeding the documented 64 GiB nominal aggregate GPU budget before cache or workspaces. Confirm completeness against the pinned weight index. The separately listed edit.safetensors is not included in that weight-shard total; verify its role.",
-          "The observed listing has no GGUF. Verify an exact-checkpoint GGUF or a supported conversion, tokenizer/template and any required companions against the verified llama.cpp runtime; then select and budget a complete native tier. The Transformers model type alone is not compatibility evidence."
+          "The observed listing has no GGUF. Verify an exact-checkpoint GGUF or a supported conversion, tokenizer/template and any required companions against the verified llama.cpp runtime; then select and budget a complete native tier. The Transformers model type alone is not compatibility evidence.",
+          "Served revision 0b86787a3396095bc19ab2746ac58040ee53cc01 (Hub check 2026-12-14: public, not gated, Apache-2.0, base Qwen/Qwen4-35B-A3B; config.json declares Qwen4MoeForConditionalGeneration, model_type qwen4_moe) still publishes no GGUF.",
+          "The served artifact is a local Q8_0 conversion of that checkpoint, Qwen4-35B-A3B-OpenUncensored-Q8_0.gguf, 59,979,715,392 bytes (sha256 f10dc53bf70b1129...), pinned in config/qualification-integrity.json. Vision uses the unsloth mmproj-F16.gguf."
         ],
-        "download_admission": "blocked",
+        "download_admission": "admitted",
         "download_request": {
           "requested": true,
-          "state": "blocked",
-          "admitted": false,
-          "downloaded": false,
-          "blockers": [
-            "Exact-source terms, native GGUF or supported conversion, and a budgeted artifact set are not established.",
-            "Separate acquisition admission is required."
-          ]
+          "state": "downloaded",
+          "admitted": true,
+          "downloaded": true,
+          "blockers": []
         },
-        "next_gate": "After the forward router cutover is verified: Verify exact terms and a compatible native GGUF or conversion, then select a complete quantized tier within the per-device and storage budgets. Qualify only after acquisition and native execution are admitted.",
-        "notes": "Pending intake with preliminary publisher file-list metadata only. No weights accessed, selected, downloaded, served or qualified during intake."
+        "runtime_route": "llama-router preset qwen4-35b-a3b-openuncensored on llama.cpp b13243 (ead0e29bd6): local Q8_0 conversion with the unsloth mmproj-F16.gguf, 524288 context, q8_0 KV, tensor-split 11,22,9, DFlash draft dflash-Qwen4-35B-A3B-Q8_0.gguf, pinned chat-template override config/chat-templates/qwen4-35b-a3b-gsq.jinja",
+        "next_gate": "Requalify preset qwen4-35b-a3b-openuncensored through the router gate (verification/router-functional/gate_router_models.py) on llama.cpp b13243 (ead0e29bd6). The 2026-12-14 run on boot 855228b6 was stopped under the host-fault rule after llama-server aborted on a GPU memory aperture violation while serving qwen4-35b-a3b-dealignai. Verdicts stay in verification/router-functional/evidence; qualified stays false here.",
+        "notes": "Intake on 2026-12-04 recorded preliminary publisher file-list metadata only. Since then the checkpoint was downloaded at the served revision, converted locally to Q8_0 and integrated as preset qwen4-35b-a3b-openuncensored; install the conversion and match its pin before routing. A b13243 single-slot trial on two short prompts measured 33.79 tok/s base and 41.11 tok/s with DFlash, with 524288 tokens allocated, not filled. No gate result is recorded here."
       },
       {
         "url": "https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
@@ -7614,8 +7626,8 @@
         "repository": "dealignai/Qwen4-35B-A3B-UNCENSORED-GGUF",
         "source_host": "huggingface",
         "source_kind": "repository",
-        "state": "queued",
-        "investigated": false,
+        "state": "investigated",
+        "investigated": true,
         "qualified": false,
         "submitted": "2026-12-06",
         "requested_actions": [
@@ -7625,24 +7637,29 @@
           "download",
           "qualify"
         ],
+        "revision": "0f8c3565aecedec3d233f20a5bd5ffb1f7b4fa1a",
+        "checked_at": "2026-12-14",
+        "license": "other: dealignai-community-v0.3 (Hub card metadata; terms not reviewed here)",
+        "architecture": "qwen4exp (Hub GGUF metadata); Qwen4-35B-A3B MoE, base Qwen/Qwen4-35B-A3B",
         "research_question": "Which revision-pinned GGUF tier fits the intended local workload and is supported by the selected llama.cpp runtime?",
         "research_scope": [
           "Pin the exact source and derivative lineage and review applicable base and derivative license terms.",
           "Inventory complete GGUF quantization tiers, shard sizes and any required companions; compare GB/GiB, per-device VRAM, RAM offload, context/KV and workspace against the intended workload.",
-          "Check exact GGUF architecture, tensor layout, embedded MTP and whether Engram tables or a projector are required for the selected workload; verify those paths against the selected llama.cpp build."
+          "Check exact GGUF architecture, tensor layout, embedded MTP and whether Engram tables or a projector are required for the selected workload; verify those paths against the selected llama.cpp build.",
+          "Served revision 0f8c3565aecedec3d233f20a5bd5ffb1f7b4fa1a (Hub check 2026-12-14: public, not gated, base Qwen/Qwen4-35B-A3B, GGUF architecture qwen4exp). The card declares license other, dealignai-community-v0.3, and the repository carries LICENSE and LICENSE.upstream; those terms are not reviewed here.",
+          "Selected Qwen4-35B-A3B-Q8_0.gguf, 59,422,371,200 bytes (sha256 d5c26a290dc45333...), and mmproj-Qwen4-35B-A3B-BF16.gguf, 902,822,208 bytes (sha256 3b6819118ca85176...). Hub LFS sizes and SHA-256 equal the config/qualification-integrity.json pins (checked 2026-12-14). The publisher's dflash2, engram and MTP files are not used; the preset uses the shared unsloth DFlash draft."
         ],
-        "download_admission": "blocked",
+        "download_admission": "admitted",
         "download_request": {
           "requested": true,
-          "state": "blocked",
-          "admitted": false,
-          "downloaded": false,
-          "blockers": [
-            "Exact source revision, license and artifact set are not yet verified.",
-            "A fitting tier and llama.cpp compatibility must be established before separate acquisition and qualification admission."
-          ]
+          "state": "downloaded",
+          "admitted": true,
+          "downloaded": true,
+          "blockers": []
         },
-        "next_gate": "Pin source and terms, bound the complete GGUF tier against the hardware budget, and screen the selected llama.cpp build before any acquisition or qualification."
+        "runtime_route": "llama-router preset qwen4-35b-a3b-dealignai on llama.cpp b13243 (ead0e29bd6): Q8_0 GGUF with its mmproj-Qwen4-35B-A3B-BF16.gguf, 524288 context, q8_0 KV, tensor-split 11,22,9, DFlash draft dflash-Qwen4-35B-A3B-Q8_0.gguf, pinned chat-template override config/chat-templates/qwen4-35b-a3b-gsq.jinja",
+        "next_gate": "Requalify preset qwen4-35b-a3b-dealignai through the router gate (verification/router-functional/gate_router_models.py) on llama.cpp b13243 (ead0e29bd6). The 2026-12-14 run on boot 855228b6 was stopped under the host-fault rule after llama-server aborted on a GPU memory aperture violation while serving qwen4-35b-a3b-dealignai. Verdicts stay in verification/router-functional/evidence; qualified stays false here.",
+        "notes": "Intake on 2026-12-06 recorded the research scope only. Since then the Q8_0 GGUF and projector were downloaded at the served revision, verified against their pins and integrated as preset qwen4-35b-a3b-dealignai. A b13243 single-slot trial on two short prompts measured 32.47 tok/s base and 39.52 tok/s with DFlash, with 524288 tokens allocated, not filled. No gate result is recorded here. This record has no license_review, so it does not accept the dealignai-community-v0.3 terms."
       },
       {
         "url": "https://huggingface.co/synthetic0x/Qwen4-35B-A3B-Heretic-GGUF",
@@ -7789,8 +7806,8 @@
         "repository": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
         "source_host": "huggingface",
         "source_kind": "repository",
-        "state": "queued",
-        "investigated": false,
+        "state": "investigated",
+        "investigated": true,
         "qualified": false,
         "submitted": "2026-12-07",
         "requested_actions": [
@@ -7800,24 +7817,30 @@
           "download",
           "qualify"
         ],
+        "revision": "5ad37d0645bfce69cab202c1077fad1243e25bed",
+        "checked_at": "2026-12-14",
+        "license": "apache-2.0 (Hub card metadata)",
+        "architecture": "qwen4exp (GGUF header); Qwen4-35B-A3B MoE, base Qwen/Qwen4-35B-A3B",
         "research_question": "Which complete GSQ-RCO split is available for this exact source, and can the selected llama.cpp runtime load it within the per-device budget?",
         "research_scope": [
           "Hugging Face metadata pinned to 44ffdcf79f095f919c39039aec829d7591813fe9 labels this repository Apache-2.0 and declares Qwen/Qwen4-35B-A3B as its base; exact-source and base terms are not reviewed or accepted.",
           "At that revision the repository lists shard 1 of 2 for each of IQ2_S, IQ3_S, IQ3_XXS, Q2_K_XL. Listed first shards span 13.39–16.61 GB (12.47–15.47 GiB); these are not complete tier sizes. Identify the exact matching second shard for each candidate tier before selecting or budgeting it.",
-          "Verify paired GGUF compatibility, placement and any optional MTP or vision requirements against the exact selected llama.cpp build. No tier or runtime configuration is selected."
+          "Verify paired GGUF compatibility, placement and any optional MTP or vision requirements against the exact selected llama.cpp build. No tier or runtime configuration was selected at intake.",
+          "Served revision 5ad37d0645bfce69cab202c1077fad1243e25bed (Hub check 2026-12-14: public, not gated, Apache-2.0, base Qwen/Qwen4-35B-A3B, GGUF architecture qwen4exp). Selected IQ3_S: Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf is 16,613,949,728 bytes (sha256 4177fa7433d4f4d9...).",
+          "Its second file is the publisher's ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf, 21,760,487,616 bytes (sha256 537fac733dd30320...), byte-identical to unsloth's UD-Q6_K file 2 and stored locally as Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00002-of-00002.gguf. The projector is mmproj-Qwen4-35B-A3B-BF16.gguf, 902,822,048 bytes (sha256 93d26db1c905ea7f...).",
+          "Hub LFS sizes and SHA-256 equal the config/qualification-integrity.json pins (checked 2026-12-14)."
         ],
-        "download_admission": "blocked",
+        "download_admission": "admitted",
         "download_request": {
           "requested": true,
-          "state": "blocked",
-          "admitted": false,
-          "downloaded": false,
-          "blockers": [
-            "Verify exact source and base terms and the complete matching GGUF shard set, revisions and published hashes.",
-            "Budget one complete tier and any selected companions against the verified runtime and per-device capacity before transfer."
-          ]
+          "state": "downloaded",
+          "admitted": true,
+          "downloaded": true,
+          "blockers": []
         },
-        "next_gate": "Resolve the exact paired shard inventory and terms, then verify format/runtime support and size against the hardware budget. Do not start transfers or change qualification priority."
+        "runtime_route": "llama-router preset qwen4-35b-a3b-ista-gsq on llama.cpp b13243 (ead0e29bd6): GSQ-RCO IQ3_S two-file GGUF with its mmproj-Qwen4-35B-A3B-BF16.gguf, 524288 context, f16 KV, DFlash draft dflash-Qwen4-35B-A3B-Q8_0.gguf, pinned chat-template override config/chat-templates/qwen4-35b-a3b-gsq.jinja",
+        "next_gate": "Requalify preset qwen4-35b-a3b-ista-gsq through the router gate (verification/router-functional/gate_router_models.py) on llama.cpp b13243 (ead0e29bd6). The 2026-12-14 run on boot 855228b6 was stopped under the host-fault rule after llama-server aborted on a GPU memory aperture violation while serving qwen4-35b-a3b-dealignai. Verdicts stay in verification/router-functional/evidence; qualified stays false here.",
+        "notes": "Intake on 2026-12-07 recorded the research scope only. Since then the IQ3_S file, its n-gram file and the projector were downloaded at the served revision and integrated as preset qwen4-35b-a3b-ista-gsq; after a checksum fault the weights were downloaded again from the pinned revision and SHA-256 verified. The qualification plan record shows 524288 context with f16 KV and the DFlash draft at 33.3 tok/s, with the router gate and vision passed; that record predates the router-gate run now in progress."
       },
       {
         "url": "https://huggingface.co/Blackfrost-AI/Dark-Frost-35B-GGUF",
@@ -8036,14 +8059,14 @@
         "download_admission": "admitted",
         "download_request": {
           "requested": true,
-          "state": "admitted-in-transfer",
+          "state": "downloaded",
           "admitted": true,
-          "downloaded": false,
+          "downloaded": true,
           "blockers": []
         },
-        "runtime_route": "llama-router preset qwen4-35b-a3b-huihui (written by the qualification pack)",
-        "next_gate": "Qualification pack on b13223: 512K/384K/256K/200K context ladder, speculative modes, vision and the router gate.",
-        "notes": "Added at the operator’s request on 2026-12-12 and queued first in the qualification pack. Vision uses the incumbent unsloth mmproj-F16; the projector is unchanged by the abliteration."
+        "runtime_route": "llama-router preset qwen4-35b-a3b-huihui on llama.cpp b13243 (ead0e29bd6), written by the qualification pack: UD-Q6_K file 1 plus the unsloth file 2 (same SHA-256), the unsloth mmproj-F16.gguf, 524288 context, f16 KV, DFlash draft dflash-Qwen4-35B-A3B-Q8_0.gguf, pinned chat-template override config/chat-templates/qwen4-35b-a3b-unsloth.jinja",
+        "next_gate": "Requalify preset qwen4-35b-a3b-huihui through the router gate (verification/router-functional/gate_router_models.py) on llama.cpp b13243 (ead0e29bd6). The 2026-12-14 run on boot 855228b6 was stopped under the host-fault rule after llama-server aborted on a GPU memory aperture violation while serving qwen4-35b-a3b-dealignai. Verdicts stay in verification/router-functional/evidence; qualified stays false here.",
+        "notes": "Added at the operator’s request on 2026-12-12 and queued first in the qualification pack. Vision uses the incumbent unsloth mmproj-F16; the projector is unchanged by the abliteration. File 1 was downloaded at the pinned revision and verified against its config/qualification-integrity.json pin, which equals the Hub LFS SHA-256 (checked 2026-12-14). The qualification plan record shows 524288 context with f16 KV and the DFlash draft at 32.04 tok/s, with the router gate and vision passed; that record predates the router-gate run now in progress."
       },
       {
         "url": "https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF",
@@ -8152,9 +8175,37 @@
         },
         "next_gate": "pinned source and license/artifact/runtime/hardware review, then a GGUF route (published exact-checkpoint quantization or verified conversion), before acquisition, implementation or qualification",
         "notes": "Ordinary intake; preserves the existing ranked shortlist and qualification plan. No weights acquired, publisher code executed, preset changed, or qualification performed. Intake declarations only, from an anonymous Hub API read on 2026-12-13 (not terms acceptance, file access or load proof): revision 9273e6f846, public and not gated (the earlier bottlecapai/ThinkingCap-Qwen3.6-27B was gated); apache-2.0 label with a LICENSE file; fine-tune of Qwen/Qwen4-35B-A3B; transformers safetensors, 33 shards totalling 113.65 GB (105.84 GiB) declared, 56.8B BF16 parameters; Hub tag qwen4_moe; no GGUF in the repository. Ships Python tokenizer/processor code (encoding_qwen4.py, processing_qwen4.py, qwen4_detector.py, tokenization_qwen4.py), not to be executed."
+      },
+      {
+        "url": "https://huggingface.co/mradermacher/Qwen4-35B-A3B-Rebel-Think-GGUF",
+        "repository": "mradermacher/Qwen4-35B-A3B-Rebel-Think-GGUF",
+        "source_host": "huggingface",
+        "state": "investigated",
+        "investigated": true,
+        "qualified": false,
+        "revision": "6b90519e4de16deeb00c700b53be348c8da3e5b0",
+        "checked_at": "2026-12-14",
+        "license": "apache-2.0 (Hub card metadata)",
+        "architecture": "qwen4exp (Hub GGUF metadata); Qwen4-35B-A3B MoE derivative, Hub base_model richardyoung/Qwen4-35B-A3B-Rebel-Think",
+        "research_question": "Can this exact checkpoint be served as a compatible llama.cpp GGUF at a tier within this host’s budget?",
+        "research_scope": [
+          "Served revision 6b90519e4de16deeb00c700b53be348c8da3e5b0 (Hub check 2026-12-14: public, not gated, Apache-2.0 with license_link to Qwen/Qwen4-35B-A3B, GGUF architecture qwen4exp). Selected Q8_0: Qwen4-35B-A3B-Rebel-Think.Q8_0.gguf, 60,329,739,392 bytes (sha256 aa6bad5868a8f7b5...), and Qwen4-35B-A3B-Rebel-Think.mmproj-f16.gguf, 899,283,712 bytes (sha256 f317c47815f2d1a1...).",
+          "Hub LFS sizes and SHA-256 equal the config/qualification-integrity.json pins (checked 2026-12-14); the downloaded copies were SHA-256 verified against those pins."
+        ],
+        "download_admission": "admitted",
+        "download_request": {
+          "requested": true,
+          "state": "downloaded",
+          "admitted": true,
+          "downloaded": true,
+          "blockers": []
+        },
+        "runtime_route": "llama-router preset qwen4-35b-a3b-rebel-think on llama.cpp b13243 (ead0e29bd6): Q8_0 GGUF with its Qwen4-35B-A3B-Rebel-Think.mmproj-f16.gguf, 524288 context, q8_0 KV, tensor-split 11,22,9, DFlash draft dflash-Qwen4-35B-A3B-Q8_0.gguf, pinned chat-template override config/chat-templates/qwen4-35b-a3b-rebel-think.jinja",
+        "next_gate": "Requalify preset qwen4-35b-a3b-rebel-think through the router gate (verification/router-functional/gate_router_models.py) on llama.cpp b13243 (ead0e29bd6). The 2026-12-14 run on boot 855228b6 was stopped under the host-fault rule after llama-server aborted on a GPU memory aperture violation while serving qwen4-35b-a3b-dealignai. Verdicts stay in verification/router-functional/evidence; qualified stays false here.",
+        "notes": "Recorded on 2026-12-14 from its integrated router preset. It entered through the Qwen4-35B-A3B qualification set (see the orcarouter/Qwen4-35B-A3B-abliterated-GGUF deferral), not a submitted URL, so it has no submitted date or requested_actions. The Q8_0 GGUF and projector were downloaded at the served revision, verified against their pins and integrated as preset qwen4-35b-a3b-rebel-think. A b13243 single-slot trial on two short prompts measured 32.22 tok/s base and 37.41 tok/s with DFlash, with 524288 tokens allocated, not filled. No gate result is recorded here."
       }
     ],
-    "updated_utc": "2026-12-13T01:08:54.916739+00:00"
+    "updated_utc": "2026-12-14T17:56:49.340321+00:00"
   },
   "checked_at": "2026-09-06T22:23:37-0400",
   "integrity": "API-declared sizes and hashes only; no weight download or fresh content hash",

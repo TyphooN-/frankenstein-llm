@@ -8,6 +8,41 @@ and the provisional ranking in
 [MODEL-UPGRADE-SHORTLIST.md](MODEL-UPGRADE-SHORTLIST.md). Those files retain
 useful header and pagination notes; they are not the current verdicts.
 
+## Qwen4-35B-A3B router presets — 2026-12-14
+
+Seven Qwen4-35B-A3B checkpoints were downloaded at a pinned revision, verified
+against the size and SHA-256 pins in `config/qualification-integrity.json`, and
+integrated as llama-router presets. Their records in
+[candidate-research-inventory.json](candidate-research-inventory.json) are now
+investigated and admitted, and each names its preset in `runtime_route`. All
+seven serve at 524288 context on llama.cpp b13243 (`ead0e29bd6`). Six select a
+pinned [chat-template override](CONFIGURATION.md#chat-templates);
+`qwen4-35b-a3b-obliterated` uses the template in its weights. On 2026-12-14 the
+Hub LFS size and SHA-256 of each published file below matched its pin at the
+served revision.
+
+**Integrated is not qualified.** The router gate run of 2026-12-14 was stopped
+under the host-fault rule after llama-server aborted on a GPU memory aperture
+violation while serving `qwen4-35b-a3b-dealignai`. Verdicts belong to that run's
+evidence in `verification/router-functional/evidence`, not to this document, and
+every record keeps `qualified=false`.
+
+| Exact repository | Pin | Served artifact | Router preset |
+|---|---|---|---|
+| `unsloth/Qwen4-35B-A3B-GGUF` | `3260a77d6f` | UD-Q6_K, two files, and `mmproj-F16.gguf`; also the DFlash draft that six presets share | `qwen4-35b-a3b` |
+| `huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF` | `c0b990558d` | UD-Q6_K file 1; file 2 is byte-identical to unsloth's | `qwen4-35b-a3b-huihui` |
+| `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` | `5ad37d0645` | GSQ-RCO IQ3_S file 1, the publisher's n-gram file as file 2, and its BF16 projector | `qwen4-35b-a3b-ista-gsq` |
+| `OBLITERATUS/Qwen4-35B-A3B-OBLITERATED` | `f0e908ccd7` | Q8_0 as published; no draft | `qwen4-35b-a3b-obliterated` |
+| `dealignai/Qwen4-35B-A3B-UNCENSORED-GGUF` | `0f8c3565ae` | Q8_0 and its BF16 projector | `qwen4-35b-a3b-dealignai` |
+| `OpenUncensored/Qwen4-35B-A3B-Uncensored` | `0b86787a33` | local Q8_0 conversion; the Hub repository has no GGUF | `qwen4-35b-a3b-openuncensored` |
+| `mradermacher/Qwen4-35B-A3B-Rebel-Think-GGUF` | `6b90519e4d` | Q8_0 and its F16 projector | `qwen4-35b-a3b-rebel-think` |
+
+Rebel-Think entered through the qualification set, not a submitted URL, so its
+record is new and the additional research queue now holds 127 unique
+repositories. The dealignai card declares `license: other`
+(`dealignai-community-v0.3`). Its record carries that label without a
+`license_review`, so nothing here accepts those terms.
+
 ## Submitted research, implementation and download intake — 2026-09-29
 
 Three submissions on the day of the host reinstall resolve to 38 Hugging Face
@@ -826,3 +861,14 @@ host, serialized GPU ownership, bounded pressure, exact hashes,
 load/inference/quality/unload, no production alias until admission. Recent
 RCU-stall history still outranks any capacity estimate. Targeted throughput
 is separate from functional proof.
+
+## DeepSeek V4.1 Flash router presets — 2026-12-14
+
+The ISTA-DASLab GSQ-RCO base (IQ1_M, `65d53bc8be`) and Coder (IQ2_XXS,
+`54229d38d5`) GGUFs are integrated as `deepseek-v41-flash-ista` and `deepseek-v41-flash-coder-ista`. Both
+repositories publish the same 110.6 GB Engram table under its own name; here it
+is one inode hard-linked as file 6 of each six-file set, and its full read
+matched the published SHA-256. Every other local file's SHA-256 equals the
+publisher's LFS SHA-256 at the pinned revision. Both serve 524288 context,
+placed at load by `--fit`; the base is text only. Neither has passed the router
+gate, and both records keep `qualified=false`.
