@@ -870,6 +870,12 @@ class LivePresetTests(unittest.TestCase):
                 # it names the context it was decided at, and OperatorSplitTests
                 # holds it to the preset. Everything else still has to match.
                 expected = record.get("operator_split") or proposal["split"]
+                if record.get("placed_by_fit"):
+                    # --fit places this preset at load against its fit-target
+                    # margins, so there is no static split to compare; the
+                    # inherited default must be neutralised, not left to bias it.
+                    self.assertEqual([0] * len(device_rows), configured, alias)
+                    continue
                 self.assertEqual(
                     configured, expected,
                     f"{alias} is configured {configured} but the policy proposes "
@@ -1087,6 +1093,37 @@ class OperatorSplitTests(unittest.TestCase):
                 placement.operator_split(alias, record, policy, 3)
                 self.assertEqual(placement.configured_split(presets[alias], 3),
                                  record.get("operator_split"), record["notes"])
+
+
+class FitPlacementTests(unittest.TestCase):
+    """A preset placed by ``--fit`` has no static split for the policy to check.
+
+    llama.cpp's fit places layers at load against per-card margins
+    (``fit-target``). The split the preset inherits from ``[*]`` has to be
+    neutralised with ``0,0,0``; a non-zero split keeps the ordinary comparison.
+    """
+
+    ROWS = rows(14 * GIB, 30 * GIB, 14 * GIB)
+
+    def evaluate(self, **preset):
+        values = {"model": "/nonexistent/weights-00001-of-00006.gguf", "ctx-size": "524288"}
+        values.update(preset)
+        return placement.evaluate_preset("ds", values, self.ROWS,
+                                         placement.load_policy(placement.POLICY))
+
+    def test_fit_with_a_neutral_split_is_placed_by_fit(self):
+        record = self.evaluate(**{"fit": "on", "tensor-split": "0,0,0",
+                                  "fit-target": "1280,1280,3840"})
+        self.assertTrue(record.get("placed_by_fit"))
+        self.assertTrue(any("--fit" in note and "1280,1280,3840" in note
+                            for note in record["notes"]), record["notes"])
+
+    def test_an_explicit_split_or_fit_off_keeps_the_comparison(self):
+        for preset in ({"fit": "on", "tensor-split": "1,1,1"},
+                       {"fit": "off", "tensor-split": "0,0,0"},
+                       {"tensor-split": "0,0,0"}):
+            with self.subTest(preset=preset):
+                self.assertFalse(self.evaluate(**preset).get("placed_by_fit"))
 
 
 if __name__ == "__main__":

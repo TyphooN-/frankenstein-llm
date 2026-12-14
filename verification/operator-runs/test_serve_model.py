@@ -194,6 +194,19 @@ def test_fit_rejects_non_modes(fit):
         m.command('test', {'model': 'weights.gguf', 'fit': fit}, {'host': '127.0.0.1', 'port': 18129})
 
 
+def test_fit_placement_keys_reach_the_command():
+    # The DeepSeek V4.1 presets are placed by --fit against per-card margins and
+    # read their largest tensors from the mapped file on demand. Dropping either
+    # would serve a different placement than the one measured.
+    values = {'model': 'weights-00001-of-00006.gguf', 'fit': 'on',
+              'fit-target': '1280,1280,3840', 'lazy-mode': 'on', 'load-mode': 'mmap'}
+    cmd = m.command('test', values, {'host': '127.0.0.1', 'port': 18129})
+    assert cmd[7:] == ['--model', 'weights-00001-of-00006.gguf', '--fit', 'on',
+                       '--fit-target', '1280,1280,3840', '--lazy-mode', 'on',
+                       '--load-mode', 'mmap']
+
+
+
 def test_shared_and_specific_settings_merge():
     presets = m.presets(ROOT / 'llama-models.ini')
     values = presets['qwen4-35b-a3b']

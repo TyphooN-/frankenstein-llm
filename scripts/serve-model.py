@@ -20,6 +20,8 @@ BOOL_FLAGS = {'jinja': ('--jinja', '--no-jinja'),
 ARTIFACT_KEYS = ('model', 'mmproj', 'model-draft')
 VALUE_FLAGS = {*ARTIFACT_KEYS, 'presence-penalty', 'mmproj-device', 'ctx-size', 'gpu-layers', 'flash-attn',
                'cache-type-k', 'cache-type-v', 'parallel', 'device', 'tensor-split', 'fit',
+               # --fit placement against per-card margins, and lazy weight mapping.
+               'fit-target', 'lazy-mode',
                'reasoning', 'spec-type', 'spec-draft-n-max', 'temp', 'repeat-penalty',
                'min-p', 'top-p', 'top-k', 'batch-size', 'ubatch-size', 'pooling',
                'embd-normalize',

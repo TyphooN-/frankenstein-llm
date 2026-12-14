@@ -298,6 +298,11 @@ def test_repository_presets_and_benchmark_config_agree_on_every_split():
         ini.read_file(handle)
     assert m.split_ratio(default) == m.split_ratio(ini['*']['tensor-split'])
     for alias, preset in registry.items():
+        if preset.get('fit') == 'on' and set(preset['tensor-split'].replace('/', ',').split(',')) <= {'0'}:
+            # Placed at load by --fit against per-card margins: there is no static
+            # split for a benchmark to reproduce, so the margins must be explicit.
+            assert preset.get('fit-target'), alias
+            continue
         assert m.split_ratio(preset['tensor-split']), alias
 
 

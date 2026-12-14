@@ -697,6 +697,15 @@ def evaluate_preset(alias: str, preset: dict, rows: list[dict], policy: dict) ->
                                  pinned_bytes(record))
     charge_projector(record, record["proposal"], margin)
     operator_split(alias, record, policy, len(rows))
+    split = record["configured_split"]
+    if preset.get("fit") == "on" and (split is None or not any(split)):
+        # llama.cpp's --fit places this preset at load against per-card margins;
+        # the proposal is still computed so a reader can compare, but it is not
+        # the placement the router serves.
+        record["placed_by_fit"] = True
+        record["notes"].append(
+            "placed at load by --fit against fit-target "
+            f"{preset.get('fit-target', 'default margins')}; the proposal is advisory")
     return record
 
 
@@ -750,7 +759,9 @@ def format_models(report: list[dict]) -> str:
         proposed = proposal.get("split")
         decided = record.get("operator_split")
         lines.append(f"    configured {current}  proposed {proposed}"
-                     + (f"  operator {decided}" if decided else "") + f"  [{verdict}]")
+                     + (f"  operator {decided}" if decided else "")
+                     + ("  placed by --fit" if record.get("placed_by_fit") else "")
+                     + f"  [{verdict}]")
         projected = proposal.get("projected_bytes") or {}
         if projected:
             lines.append("    projected " + "  ".join(

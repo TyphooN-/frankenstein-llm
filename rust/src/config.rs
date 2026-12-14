@@ -166,6 +166,8 @@ fn is_value_flag(key: &str) -> bool {
             | "device"
             | "tensor-split"
             | "fit"
+            | "fit-target"
+            | "lazy-mode"
             | "reasoning"
             | "spec-type"
             | "spec-draft-n-max"
@@ -497,6 +499,36 @@ mod tests {
             let cmd = command(Path::new("/bin/llama-server"), "nex", &preset, &serving).unwrap();
             assert_eq!(&cmd[cmd.len() - 2..], &["--chat-template-kwargs", kwargs]);
         }
+    }
+
+    #[test]
+    fn command_maps_fit_placement_keys() {
+        let serving = Serving {
+            host: "127.0.0.1",
+            port: 8080,
+        };
+        let mut preset = Preset::new();
+        preset.set("model", "weights-00001-of-00006.gguf");
+        preset.set("fit", "on");
+        preset.set("fit-target", "1280,1280,3840");
+        preset.set("lazy-mode", "on");
+        preset.set("load-mode", "mmap");
+        let cmd = command(Path::new("server"), "fixture", &preset, &serving).expect("plan");
+        assert_eq!(
+            &cmd[7..],
+            [
+                "--model",
+                "weights-00001-of-00006.gguf",
+                "--fit",
+                "on",
+                "--fit-target",
+                "1280,1280,3840",
+                "--lazy-mode",
+                "on",
+                "--load-mode",
+                "mmap"
+            ]
+        );
     }
 
     #[test]
