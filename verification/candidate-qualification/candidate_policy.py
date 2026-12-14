@@ -72,7 +72,7 @@ CANDIDATES: dict[str, dict] = {
         "capability": "uncensored-multimodal",
         "runtime": RUNTIME_LLAMA_ROUTER,
         "privilege": PRIVILEGE_LOW,
-        "presets": ("gemma4-heretic", "gemma4-heretic-vision"),
+        "presets": ("gemma4-heretic-vision",),
         "challenges": None,
         "abliterated": True,
         "requires_remote_code": False,

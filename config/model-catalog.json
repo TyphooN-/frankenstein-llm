@@ -1,11 +1,7 @@
 {
-  "gemma4-heretic": {
-    "source": "Gemma-4-12B-it-Heretic Q6_K",
-    "purpose": "Reader-only text analysis; no executable tools"
-  },
   "gemma4-heretic-vision": {
     "source": "Gemma-4-12B-it-Heretic Q6_K with its BF16 projector",
-    "purpose": "Reader-only image analysis; no executable tools"
+    "purpose": "Reader-only text and image analysis; no executable tools"
   },
   "qwen4-35b-a3b": {
     "source": "unsloth/Qwen4-35B-A3B-GGUF UD-Q6_K @3260a77d6f",

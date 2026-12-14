@@ -48,7 +48,11 @@ from run_qualification import (  # noqa: E402
 )
 
 BASE = "http://127.0.0.1:8080"
-CHAT_MODELS = ["gemma4-heretic"]
+# Empty since the text-only Gemma alias retired on 2026-12-13: its weights are
+# served only by the vision preset, which this gate checks for image grounding.
+# Its chat checks ran against the retired alias; folding check_model into vision
+# presets changes every vision receipt and waits for qualification to resume.
+CHAT_MODELS: list[str] = []
 VISION_MODELS = ["gemma4-heretic-vision"]
 VISION_FIXTURE = ROOT / "verification/computer-use-grounding/fixtures/screen-app.png"
 

@@ -1024,18 +1024,6 @@ class MeasuredOverrideTests(unittest.TestCase):
         self.assertEqual(16 * GIB, record["required_bytes"])
         self.assertEqual([], record["notes"])
 
-    def test_the_shipped_measurement_is_net_of_the_idle_baseline(self):
-        """The committed entry has to be a real reading, not a round number."""
-        policy = json.loads((Path(__file__).resolve().parents[2]
-                             / "config/gpu-placement.json").read_text())
-        entry = (policy.get("measured_required_bytes") or {}).get("gemma4-heretic")
-        self.assertIsNotNone(entry, "the gemma4-heretic measurement was dropped")
-        self.assertEqual(32768, entry["context"])
-        self.assertIn("mem_info_vram_used", entry["method"])
-        # Smaller than the full-context bound it replaces, and not a guess at 0.
-        self.assertLess(entry["bytes"], 14 * GIB)
-        self.assertGreater(entry["bytes"], 9 * GIB)
-
 
 class OperatorSplitTests(unittest.TestCase):
     """An operator may overrule the proposal, but only in writing and only for

@@ -90,7 +90,6 @@ presets also set `temp=0.7`, `top-p=0.8`, `top-k=20`, `min-p=0.0`,
 
 | Alias | Model | Overrides | Privilege |
 |---|---|---|---|
-| `gemma4-heretic` | `models/gemma4-heretic/Gemma-4-12B-it-heretic-Q6_K.gguf` | `ctx=32768`, `tensor-split=1,0,0`, `temp=0.7` | low |
 | `gemma4-heretic-vision` | same GGUF | `mmproj=mmproj-Gemma-4-12B-it-BF16.gguf`, `mmproj-device=ROCm0`, `ctx=262144`, `ubatch-size=512`, `cache-type-k/v=q8_0`, `tensor-split=1,0,0`, `temp=0.7`, `fit=off` | low |
 | `qwen4-35b-a3b` | `models/candidates/qwen4-35b-a3b-unsloth/Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf` | `ctx=524288`, `tensor-split=4,7,3`, `cache-type-k/v=f16`, `mmproj=mmproj-F16.gguf`, `mmproj-device=ROCm1`, `spec-type=draft-dflash`, `model-draft=dflash-Qwen4-35B-A3B-Q8_0.gguf` | low |
 | `qwen4-35b-a3b-huihui` | `models/candidates/qwen4-35b-a3b-huihui/Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf` | `ctx=524288`, `tensor-split=4,7,3`, `cache-type-k/v=f16`, `mmproj=mmproj-F16.gguf`, `mmproj-device=ROCm1`, `spec-type=draft-dflash`, `model-draft=dflash-Qwen4-35B-A3B-Q8_0.gguf` | low |

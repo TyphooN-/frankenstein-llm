@@ -278,7 +278,7 @@ Three privilege tiers, most restrictive first:
 | Tier | May generate text | May receive tools | Holders |
 |---|---|---|---|
 | `read-only` | no | no | UI-Mate-9B, WeMM-Embedding-2B, FLUX.2-klein-4B, Qwen3-ASR-1.7B |
-| `low` | yes | never | `gemma4-heretic`, `gemma4-heretic-vision` |
+| `low` | yes | never | `gemma4-heretic-vision` |
 | `tool-using` | yes | yes | `ridge`, `heretic`, `obliterated`, `obliterated-vision`, `fable`, `phr00ty`, `qwen3-coder-next` |
 
 Four structural rules, each a function that returns `False` when the evidence it

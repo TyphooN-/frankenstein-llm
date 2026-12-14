@@ -125,7 +125,6 @@ context. Regenerate with `python3 scripts/gpu_placement.py`.
 | `qwen4-35b-a3b-obliterated` | 76.80 GiB (50.41 GiB loaded at `4,7,3`) | `11,22,9` | operator split: ROCm0 headroom fix |
 | `qwen4-35b-a3b-ista-gsq` | 76.74 GiB (34.34 GiB loaded) | `4,7,3` | operator split: measured load |
 | `qwen4-35b-a3b-dealignai` | 76.59 GiB | `11,22,9` | operator split: b13243 trial |
-| `gemma4-heretic` | 14.88 GiB (9.88 GiB measured) | `1,0,0` | single card, measured |
 
 The upper bound is not a usable placement for most of this pack. It charges
 every layer the full context, which overshoots Qwen4's hybrid attention and
@@ -158,8 +157,9 @@ Two caveats belong with this table rather than under it:
   gigabytes. Over-estimating is the safe direction for a budget, and the tool
   labels it rather than smoothing it.
 
-  For `gemma4-heretic` that gap decides the placement, so it was measured rather
-  than argued: loaded alone on ROCm0 at 32,768 context the preset holds
+  For the 32K text preset `gemma4-heretic`, retired on 2026-12-13, that gap
+  decided the placement, so it was measured rather than argued: loaded alone on
+  ROCm0 at 32,768 context the preset held
   **9.88 GiB**, against the 14.88 GiB the column charges and the 13.98 GiB of
   working headroom that card has. It fits, it unloads to its baseline, and rule 1
   applies. The preset is therefore configured `1,0,0` while this tool still
@@ -421,7 +421,7 @@ pairs:
 | Preset pair | Shared weight file |
 |---|---|
 | `obliterated`, `obliterated-vision` | `Qwen3.8-27B-OBLITERATED-Q6_K.gguf` |
-| `gemma4-heretic`, `gemma4-heretic-vision` | `Gemma-4-12B-it-heretic-Q6_K.gguf` |
+| `gemma4-heretic-vision` | `Gemma-4-12B-it-heretic-Q6_K.gguf` |
 
 Under `--models-max 1` those pairs cannot be co-resident. Asking for the second
 member evicts the first and re-reads the same bytes from disk. If the goal is for

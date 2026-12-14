@@ -715,7 +715,7 @@ class ModelSelectionTests(unittest.TestCase):
     def test_a_low_privilege_candidate_can_never_be_selected(self):
         # Gemma-4 Heretic is admitted elsewhere as a multimodal reader. Routing
         # it here would hand ablated weights write_file and run_tests.
-        for model in ("gemma4-heretic", "gemma4-heretic-vision"):
+        for model in ("gemma4-heretic-vision",):
             with self.subTest(model=model):
                 with self.assertRaises(SystemExit) as refused:
                     gate.resolve_model(model)

@@ -25,14 +25,14 @@ import model_catalog
 def test_listing_leads_with_the_weight_filename_not_the_alias(capsys):
     assert m.main(['--list']) == 0
     out = capsys.readouterr().out
-    assert 'Gemma-4-12B-it-heretic-Q6_K.gguf (Reader-only text analysis; no executable tools)' in out
+    assert 'Gemma-4-12B-it-heretic-Q6_K.gguf + mmproj-Gemma-4-12B-it-BF16.gguf (Reader-only text and image analysis; no executable tools)' in out
     assert 'qwen2.5-coder-7b-q8_0.gguf' not in out and 'qwen25-coder-7b-fim' not in out
     assert 'Qwen4-35B-A3B-OBLITERATED-Q8_0.gguf + mmproj-F16.gguf' in out
     assert 'dflash-Qwen4-35B-A3B-Q8_0.gguf' in out
-    assert '[compatibility alias: gemma4-heretic]' in out
+    assert '[compatibility alias: gemma4-heretic-vision]' in out
     assert 'Qwen3' not in out and '[compatibility alias: heretic]' not in out
     for line in out.splitlines():
-        assert not line.startswith('gemma4-heretic'), line
+        assert not line.startswith('gemma4-heretic-vision'), line
 
 
 def test_every_listed_preset_leads_with_identity_and_tags_its_alias(capsys):
@@ -55,7 +55,7 @@ def test_listing_details_add_source_and_paths_without_replacing_identity(capsys)
     out = capsys.readouterr().out
     assert 'source: unsloth/Qwen4-35B-A3B-GGUF UD-Q6_K' in out
     assert 'source: huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF' in out
-    assert 'Gemma-4-12B-it-heretic-Q6_K.gguf (Reader-only text analysis; no executable tools)' in out
+    assert 'Gemma-4-12B-it-heretic-Q6_K.gguf + mmproj-Gemma-4-12B-it-BF16.gguf (Reader-only text and image analysis; no executable tools)' in out
     registry = model_catalog.presets(ROOT / 'llama-models.ini')
     for alias, preset in registry.items():
         block = out.split(f'[compatibility alias: {alias}]\n', 1)[1].splitlines()
@@ -92,12 +92,12 @@ def test_listing_fails_closed_on_a_blank_catalog_field(tmp_path, capsys):
 def test_the_source_label_is_not_the_artifact_identity():
     registry = model_catalog.presets(ROOT / 'llama-models.ini')
     catalog = model_catalog.load_catalog(ROOT / 'config/model-catalog.json')
-    assert model_catalog.identity(registry['gemma4-heretic']) == 'Gemma-4-12B-it-heretic-Q6_K.gguf'
-    assert catalog['gemma4-heretic']['source'] == 'Gemma-4-12B-it-Heretic Q6_K'
+    identity = model_catalog.identity(registry['gemma4-heretic-vision'])
+    assert identity.startswith('Gemma-4-12B-it-heretic-Q6_K.gguf')
+    assert catalog['gemma4-heretic-vision']['source'] == 'Gemma-4-12B-it-Heretic Q6_K with its BF16 projector'
+    assert catalog['gemma4-heretic-vision']['source'] != identity
     assert model_catalog.artifacts(registry['gemma4-heretic-vision']) == [
         'Gemma-4-12B-it-heretic-Q6_K.gguf', 'mmproj-Gemma-4-12B-it-BF16.gguf']
-    assert (model_catalog.identity(registry['gemma4-heretic'])
-            != model_catalog.identity(registry['gemma4-heretic-vision']))
     # Unsloth and Huihui use identical basenames for different first shards.
     base, other = 'qwen4-35b-a3b', 'qwen4-35b-a3b-huihui'
     assert registry[base]['model'] != registry[other]['model']
@@ -124,16 +124,16 @@ def test_local_registry_is_empty_rather_than_raising_on_unreadable_config(monkey
 def test_the_alias_is_labelled_as_compatibility_metadata_not_as_a_name():
     registry = model_catalog.presets(ROOT / 'llama-models.ini')
     catalog = model_catalog.load_catalog(ROOT / 'config/model-catalog.json')
-    line = model_catalog.labelled('gemma4-heretic', registry, catalog)
+    line = model_catalog.labelled('gemma4-heretic-vision', registry, catalog)
     assert line.startswith('Gemma-4-12B-it-heretic-Q6_K.gguf')
-    assert line.endswith('[compatibility alias: gemma4-heretic]')
+    assert line.endswith('[compatibility alias: gemma4-heretic-vision]')
     # An id with no preset has no identity to lead with; that is the only case
     # where the bare handle is all there is to print.
     assert model_catalog.labelled('zeta', registry, catalog) == 'zeta (not a configured preset)'
 
 
 @pytest.mark.parametrize('aliases', [[], ['ridge'], ['qwen25-coder-7b-fim'],
-                                     ['gemma4-heretic', 'heretic'], ['../missing']])
+                                     ['gemma4-heretic-vision', 'heretic'], ['../missing']])
 def test_direct_check_rejects_invalid_batch_before_io(aliases, tmp_path, monkeypatch):
     script = tmp_path / 'scripts' / 'verify-router-models.py'
     script.parent.mkdir()
@@ -198,7 +198,7 @@ def test_shared_and_specific_settings_merge():
     presets = m.presets(ROOT / 'llama-models.ini')
     values = presets['qwen4-35b-a3b']
     assert values['ctx-size'] == '524288'
-    assert values['tensor-split'] != presets['gemma4-heretic']['tensor-split']
+    assert values['tensor-split'] != presets['gemma4-heretic-vision']['tensor-split']
     assert len(values['tensor-split'].split(',')) == 3
     cmd = m.command('qwen4-35b-a3b', values, {'host': '127.0.0.1', 'port': 8080})
     assert cmd[cmd.index('--load-mode') + 1] == 'none'
@@ -256,7 +256,7 @@ def test_plan_does_not_launch(monkeypatch,capsys):
     def forbidden(*a, **kw):
         raise AssertionError('unexpected exec')
     monkeypatch.setattr(m.os, 'execv', forbidden)
-    assert m.main(['gemma4-heretic']) == 0
+    assert m.main(['gemma4-heretic-vision']) == 0
     assert 'plan_only' in capsys.readouterr().out
 
 
@@ -292,7 +292,7 @@ def test_alternate_server_requires_an_alternate_preset_and_port(tmp_path, capsys
     binary = str(tmp_path / 'llama-server')
     profile = tmp_path / 'isolated.ini'
     profile.write_text('[test]\nmodel = models/test.gguf\n')
-    assert m.main(['gemma4-heretic', '--server-binary', binary, '--port', '18129']) == 2
+    assert m.main(['gemma4-heretic-vision', '--server-binary', binary, '--port', '18129']) == 2
     assert 'requires an alternate --presets' in capsys.readouterr().err
     assert m.main(['test', '--presets', str(profile), '--server-binary', binary]) == 2
     assert 'requires an explicit --port' in capsys.readouterr().err

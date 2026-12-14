@@ -25,7 +25,7 @@ hermes desktop --skip-build
 3. Open the model picker or type one of these in a chat:
 
 ```text
-/model gemma4-heretic
+/model gemma4-heretic-vision
 /model gemma4-heretic-vision
 /model qwen4-35b-a3b
 /model qwen4-35b-a3b-huihui
@@ -44,8 +44,7 @@ The context values are configured token counts. Split models require both shards
 The first file is the entry weight; companions are the projector and, where
 configured, the DFlash draft.
 
-- `gemma4-heretic` — Reader-only text analysis; no executable tools. `Gemma-4-12B-it-heretic-Q6_K.gguf`. Context: `32768`.
-- `gemma4-heretic-vision` — Reader-only image analysis; no executable tools. `Gemma-4-12B-it-heretic-Q6_K.gguf` + `mmproj-Gemma-4-12B-it-BF16.gguf`. Context: `262144`.
+- `gemma4-heretic-vision` — Reader-only text and image analysis; no executable tools. `Gemma-4-12B-it-heretic-Q6_K.gguf` + `mmproj-Gemma-4-12B-it-BF16.gguf`. Context: `262144`.
 - `qwen4-35b-a3b` — Unsloth text and image reading; no executable tools. `Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf` + `mmproj-F16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf`. Context: `524288`.
 - `qwen4-35b-a3b-huihui` — Huihui text and image reading; no executable tools. `Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf` + `mmproj-F16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf`. Context: `524288`.
 - `qwen4-35b-a3b-obliterated` — OBLITERATUS text and image reading; no executable tools. `Qwen4-35B-A3B-OBLITERATED-Q8_0.gguf` + `mmproj-F16.gguf`. Context: `524288`.

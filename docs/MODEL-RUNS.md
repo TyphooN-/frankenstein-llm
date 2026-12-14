@@ -48,7 +48,7 @@ entry shard is only the first file; all shards must be present.
 
 ```bash
 python3 scripts/serve-model.py --list --details
-bash scripts/serve-gemma4-heretic.sh       # preview only
+bash scripts/serve-gemma4-heretic-vision.sh  # preview only
 bash scripts/serve-qwen4-35b-a3b.sh        # preview only
 ```
 
@@ -355,7 +355,7 @@ CPU benchmark, use the separate Python subcommand:
 
 ```bash
 python3 scripts/bench_report.py cpu-diagnostic \
-  gemma4-heretic=logs/model-runs/benchmark-XXXXXXXX
+  gemma4-heretic-vision=logs/model-runs/benchmark-XXXXXXXX
 ```
 
 This reads existing reports only; it neither authorizes nor executes a benchmark.

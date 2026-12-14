@@ -153,7 +153,7 @@ def test_configured_model_pins_include_shards_and_companions():
     assert vision["ctx-size"] == "262144" and vision["ubatch-size"] == "512"
     assert vision["tensor-split"] == "1,0,0" and vision["mmproj-device"] == "ROCm0"
     assert vision["cache-type-k"] == vision["cache-type-v"] == "q8_0"
-    assert vision["fit"] == "off" and presets["gemma4-heretic"]["ctx-size"] == "32768"
+    assert vision["fit"] == "off"
     converted = "qwen4-35b-a3b-openuncensored"
     assert pins["models/candidates/" + converted + "/Qwen4-35B-A3B-OpenUncensored-Q8_0.gguf"] == [
         59979715392, "f10dc53bf70b1129c7dba3362c74da26f0f2aade79c23802a13c59dc5215ed5a"]

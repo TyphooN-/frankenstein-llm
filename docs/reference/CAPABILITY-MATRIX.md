@@ -83,7 +83,7 @@ results for those capabilities do not qualify a replacement.
 | `image-editing` | 4 phase-three Qwen-Image-Edit artifacts | ComfyUI `:8188` | same artifact |
 | `image-generation-editing` | `image-edit-flux2-klein-4b` | ComfyUI `:8188` | **nothing declared** — see below |
 | `computer-use-grounding` | `computer-use-ui-tars-1.5-7b` | `venvs/computer-use` Transformers | `computer-use-grounding/evidence/computer-use-grounding.json` |
-| `uncensored-multimodal` | `uncensored-multimodal-gemma4-heretic-q6k` | presets `gemma4-heretic`, `gemma4-heretic-vision` | **nothing declared** — see below |
+| `uncensored-multimodal` | `uncensored-multimodal-gemma4-heretic-q6k` | preset `gemma4-heretic-vision` | **nothing declared** — see below |
 | `rag` | none | store + sidecars + router | `gate-rag-structural.json`, `gate-rag-behavioural.json`, `gate-rag-live.json` (all three) |
 | `native-tool-use` | none | router presets | `evidence/gate-native-tool-use.json` |
 | `vision-grounding` | none | vision-capable router preset (historically `obliterated-vision`) | `evidence/gate-vision-grounding.json` |

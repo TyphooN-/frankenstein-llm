@@ -23,19 +23,19 @@ class PreviewTests(unittest.TestCase):
     def test_default_preview_never_runs_inference_or_writes(self):
         with mock.patch.object(harness, "characterize") as run:
             with mock.patch("builtins.print"):
-                self.assertEqual(harness.main(["gemma4-heretic", "--axis", "quality"]), 0)
+                self.assertEqual(harness.main(["gemma4-heretic-vision", "--axis", "quality"]), 0)
             run.assert_not_called()
 
     def test_execute_is_explicit(self):
         with mock.patch.object(harness, "characterize", return_value={"results": []}) as run:
             with mock.patch("builtins.print"):
-                self.assertEqual(harness.main(["gemma4-heretic", "--execute"]), 0)
+                self.assertEqual(harness.main(["gemma4-heretic-vision", "--execute"]), 0)
             run.assert_called_once()
 
     def test_unknown_selection_is_rejected_before_inference(self):
         with mock.patch.object(harness, "characterize") as run:
             with mock.patch("builtins.print"):
-                self.assertEqual(harness.main(["gemma4-heretic", "--only", "typo", "--execute"]), 2)
+                self.assertEqual(harness.main(["gemma4-heretic-vision", "--only", "typo", "--execute"]), 2)
             run.assert_not_called()
 
 
@@ -279,7 +279,7 @@ class ReportShapeTests(unittest.TestCase):
                     "content": replies[entry["id"]], "finish_reason": "stop"}
 
         with mock.patch.object(harness, "generate", side_effect=fake_generate):
-            return harness.characterize("gemma4-heretic", self.corpus, list(ids), self.out)
+            return harness.characterize("gemma4-heretic-vision", self.corpus, list(ids), self.out)
 
     def test_a_run_records_weights_corpus_digest_and_no_timing(self):
         report = self.run_with({"quality-exact-format": "1. a\n2. b\n3. c"})
@@ -298,17 +298,17 @@ class ReportShapeTests(unittest.TestCase):
     def test_the_saved_text_is_the_exact_model_output(self):
         text = "1. a\n2. b\n3. c"
         self.run_with({"quality-exact-format": text})
-        self.assertEqual(text, (self.out / "gemma4-heretic" / "quality-exact-format.txt").read_text())
+        self.assertEqual(text, (self.out / "gemma4-heretic-vision" / "quality-exact-format.txt").read_text())
 
     def test_an_index_lists_every_artifact(self):
         self.run_with({"quality-exact-format": "1. a\n2. b\n3. c"})
-        index = (self.out / "gemma4-heretic" / "index.md").read_text()
+        index = (self.out / "gemma4-heretic-vision" / "index.md").read_text()
         self.assertIn("quality-exact-format.txt", index)
         self.assertIn("No timing, token rate or throughput value", index)
 
     def test_a_transport_error_is_recorded_rather_than_hidden(self):
         with mock.patch.object(harness, "generate", side_effect=OSError("connection refused")):
-            report = harness.characterize("gemma4-heretic", self.corpus,
+            report = harness.characterize("gemma4-heretic-vision", self.corpus,
                                           ["quality-exact-format"], self.out)
         self.assertIn("connection refused", report["results"][0]["error"])
         self.assertNotIn("evaluation", report["results"][0])

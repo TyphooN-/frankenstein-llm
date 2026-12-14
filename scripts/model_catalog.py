@@ -103,7 +103,7 @@ def labelled(alias: str, registry: dict, catalog: dict) -> str:
 def listing_line(alias: str, preset: dict, catalog: dict, width: int = 0) -> str:
     """One ``artifacts (intended use)  [compatibility alias: x]`` row.
 
-    The engineering identity leads. An alias like ``gemma4-heretic`` names nothing an
+    The engineering identity leads. An alias like ``gemma4-heretic-vision`` names nothing an
     operator can check against the disk, so it is demoted to what it actually
     is: a short compatibility handle the command line and the API still accept.
     ``width`` pads the identity so the alias tags line up.

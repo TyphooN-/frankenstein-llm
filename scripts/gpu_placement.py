@@ -612,9 +612,10 @@ def measured_override(alias: str, preset: dict, record: dict, policy: dict) -> N
     """Replace the KV upper bound with a residency somebody actually measured.
 
     The KV column charges every block the full context. For sliding-window
-    models that is an over-estimate by design, and for ``gemma4-heretic`` it is
-    large enough to decide the placement: the estimate says two cards, a load
-    says one. This is the escape hatch for that, and it is deliberately narrow.
+    models that is an over-estimate by design, and for Gemma 4 it was large
+    enough to decide a placement: for the 32K text preset retired on 2026-12-13
+    the estimate said two cards and a load said one. This is the escape hatch for
+    that, and it is deliberately narrow.
 
     An entry is only honoured when it names the context it was measured at and
     that context still matches the preset. Editing ``ctx-size`` therefore

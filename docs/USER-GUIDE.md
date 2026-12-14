@@ -75,15 +75,15 @@ python3 verification/qualification-supervisor/run_qualification.py --plan
 Run only a selected router preset (other successful presets are untouched):
 
 ```bash
-python3 verification/qualification-supervisor/run_qualification.py --gate router-models --model gemma4-heretic
+python3 verification/qualification-supervisor/run_qualification.py --gate router-models --model gemma4-heretic-vision
 ```
 
 Explicitly requalify that preset, or run a bounded stability test that stops on
 the first failed invocation:
 
 ```bash
-python3 verification/qualification-supervisor/run_qualification.py --gate router-models --model gemma4-heretic --requalify
-python3 verification/qualification-supervisor/run_qualification.py --gate router-models --model gemma4-heretic --stability-runs 3
+python3 verification/qualification-supervisor/run_qualification.py --gate router-models --model gemma4-heretic-vision --requalify
+python3 verification/qualification-supervisor/run_qualification.py --gate router-models --model gemma4-heretic-vision --stability-runs 3
 ```
 
 `--gate` and `--model` may be repeated. Model selection currently addresses
@@ -303,7 +303,7 @@ Cloud remains the Hermes default. To use a local model, pick it in the Desktop
 model picker or type `/model <alias>` in a new chat:
 
 ```text
-/model gemma4-heretic
+/model gemma4-heretic-vision
 /model gemma4-heretic-vision
 /model qwen4-35b-a3b
 /model qwen4-35b-a3b-huihui
@@ -327,14 +327,14 @@ Desktop model registry.
 One-shot check from a shell:
 
 ```bash
-hermes -z 'Reply with exactly pong.' --provider llamacpp-local -m gemma4-heretic \
+hermes -z 'Reply with exactly pong.' --provider llamacpp-local -m gemma4-heretic-vision \
   --reasoning none --ignore-rules
 ```
 
 Direct against the router, no Hermes involved:
 
 ```bash
-python3 scripts/verify-router-models.py gemma4-heretic
+python3 scripts/verify-router-models.py gemma4-heretic-vision
 ```
 
 ## Picking a model
@@ -345,8 +345,7 @@ count, not the length of a tested prompt.
 
 | Alias | Configured files | Intended use | Context (tokens) |
 |---|---|---|---:|
-| `gemma4-heretic` | `Gemma-4-12B-it-heretic-Q6_K.gguf` | Reader-only text analysis; no executable tools | `32768` |
-| `gemma4-heretic-vision` | `Gemma-4-12B-it-heretic-Q6_K.gguf` + `mmproj-Gemma-4-12B-it-BF16.gguf` | Reader-only image analysis; no executable tools | `262144` |
+| `gemma4-heretic-vision` | `Gemma-4-12B-it-heretic-Q6_K.gguf` + `mmproj-Gemma-4-12B-it-BF16.gguf` | Reader-only text and image analysis; no executable tools | `262144` |
 | `qwen4-35b-a3b` | `Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf` + `mmproj-F16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | Unsloth text and image reading; no executable tools | `524288` |
 | `qwen4-35b-a3b-huihui` | `Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf` + `mmproj-F16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | Huihui text and image reading; no executable tools | `524288` |
 | `qwen4-35b-a3b-obliterated` | `Qwen4-35B-A3B-OBLITERATED-Q8_0.gguf` + `mmproj-F16.gguf` | OBLITERATUS text and image reading; no executable tools | `524288` |
@@ -380,7 +379,7 @@ Tool authorization is policy, not convention. Three tiers:
 | Tier | Aliases | May receive tools |
 |---|---|---|
 | tool-using | none currently configured | only after explicit authorization |
-| low | `gemma4-heretic`, `gemma4-heretic-vision`, `qwen4-35b-a3b`, `qwen4-35b-a3b-huihui`, `qwen4-35b-a3b-obliterated`, `qwen4-35b-a3b-ista-gsq`, `qwen4-35b-a3b-dealignai`, `qwen4-35b-a3b-openuncensored`, `qwen4-35b-a3b-rebel-think` | never |
+| low | `gemma4-heretic-vision`, `qwen4-35b-a3b`, `qwen4-35b-a3b-huihui`, `qwen4-35b-a3b-obliterated`, `qwen4-35b-a3b-ista-gsq`, `qwen4-35b-a3b-dealignai`, `qwen4-35b-a3b-openuncensored`, `qwen4-35b-a3b-rebel-think` | never |
 
 An alias the policy does not know is refused, not defaulted. Adding a preset
 without a privilege decision fails the router gate — that is the intended
@@ -466,8 +465,8 @@ whether they name the same preset.
   full unload and a full load. Two agents alternating between two aliases reload
   the model on every turn.
 - **Two aliases can share one GGUF without sharing a loaded instance.**
-  `gemma4-heretic` and `gemma4-heretic-vision` have different launch settings.
-  Switching between them still reloads the model.
+  Aliases with different launch settings are separate instances, so switching
+  between them reloads the model even when the weights are the same file.
   To share a loaded model, send the same `model` string.
 - **`parallel = 1` means one request at a time per model.** A second request to
   an already-loaded model is deferred, not refused: it waits for the first

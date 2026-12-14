@@ -201,24 +201,24 @@ class LocalModelStatusTests(unittest.TestCase):
         self.assertNotIn("--model", rendered)
 
     def test_a_router_id_is_resolved_to_the_weight_file_it_loads(self):
-        # "gemma4-heretic" is the alias; Gemma-4-12B-it-heretic-Q6_K.gguf is the file.
-        replies = self._models_reply(("gemma4-heretic", "loaded"), ("qwen4-35b-a3b", "unloaded"))
+        # "gemma4-heretic-vision" is the alias; Gemma-4-12B-it-heretic-Q6_K.gguf is the file.
+        replies = self._models_reply(("gemma4-heretic-vision", "loaded"), ("qwen4-35b-a3b", "unloaded"))
         with patch.object(status.urllib.request, "urlopen", side_effect=lambda *_a, **_k: next(replies)):
             result = status.collect_status()
         by_id = {model["id"]: model for model in result["models"]}
         self.assertEqual(
-            "Gemma-4-12B-it-heretic-Q6_K.gguf (Reader-only text analysis; no executable tools)",
-            by_id["gemma4-heretic"]["description"])
+            "Gemma-4-12B-it-heretic-Q6_K.gguf + mmproj-Gemma-4-12B-it-BF16.gguf (Reader-only text and image analysis; no executable tools)",
+            by_id["gemma4-heretic-vision"]["description"])
         self.assertEqual(
-            ["Gemma-4-12B-it-heretic-Q6_K.gguf (Reader-only text analysis; no executable tools)"
-             "  [compatibility alias: gemma4-heretic]"],
+            ["Gemma-4-12B-it-heretic-Q6_K.gguf + mmproj-Gemma-4-12B-it-BF16.gguf (Reader-only text and image analysis; no executable tools)"
+             "  [compatibility alias: gemma4-heretic-vision]"],
             result["loaded_descriptions"])
         rendered = status.render_text(result)
         # Identity leads every line; the router's own key trails it, labelled.
-        self.assertIn("  Gemma-4-12B-it-heretic-Q6_K.gguf (Reader-only", rendered)
+        self.assertIn("  Gemma-4-12B-it-heretic-Q6_K.gguf + mmproj-Gemma-4-12B-it-BF16.gguf (Reader-only", rendered)
         self.assertIn("Loaded: Gemma-4-12B-it-heretic-Q6_K.gguf", rendered)
         for line in rendered.splitlines():
-            self.assertFalse(line.strip().startswith("gemma4-heretic:"), line)
+            self.assertFalse(line.strip().startswith("gemma4-heretic-vision:"), line)
 
     def test_an_id_this_checkout_does_not_configure_is_said_so_not_hidden(self):
         replies = self._models_reply(("not-a-preset", "unloaded"))

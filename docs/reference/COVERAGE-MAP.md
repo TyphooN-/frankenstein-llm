@@ -67,7 +67,6 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`scripts/model-runs.py`](../../scripts/model-runs.py) | [Reference](../MODEL-RUNS.md) |
 | [`scripts/qualify-models.sh`](../../scripts/qualify-models.sh) | [Reference](../MODEL-RUNS.md) |
 | [`scripts/serve-gemma4-heretic-vision.sh`](../../scripts/serve-gemma4-heretic-vision.sh) | [Reference](../MODEL-RUNS.md) |
-| [`scripts/serve-gemma4-heretic.sh`](../../scripts/serve-gemma4-heretic.sh) | [Reference](../MODEL-RUNS.md) |
 | [`scripts/serve-model.py`](../../scripts/serve-model.py) | [Reference](../MODEL-RUNS.md) |
 | [`scripts/verify-hermes-models.sh`](../../scripts/verify-hermes-models.sh) | [Reference](OPERATIONS.md) |
 | [`scripts/verify-router-models.py`](../../scripts/verify-router-models.py) | [Reference](OPERATIONS.md) |
@@ -189,6 +188,7 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`verification/qualification-supervisor/run_qualification.py`](../../verification/qualification-supervisor/run_qualification.py) | [Reference](ARCHITECTURE.md) |
 | [`verification/qualification-supervisor/test_qualification_supervisor.py`](../../verification/qualification-supervisor/test_qualification_supervisor.py) | [Reference](DEVELOPER-GUIDE.md) |
 | [`verification/operator-runs/test_fim_retirement.py`](../../verification/operator-runs/test_fim_retirement.py) | [Reference](CONFIGURATION.md) |
+| [`verification/operator-runs/test_gemma4_text_retirement.py`](../../verification/operator-runs/test_gemma4_text_retirement.py) | [Reference](CONFIGURATION.md) |
 | [`verification/operator-runs/test_custody_followup.py`](../../verification/operator-runs/test_custody_followup.py) | [Qualification](../USER-GUIDE.md#incremental-qualification-and-explicit-retests) |
 | [`verification/operator-runs/test_operator_runs.py`](../../verification/operator-runs/test_operator_runs.py) | [Reference](../MODEL-RUNS.md) |
 | [`verification/operator-runs/test_run_custody.py`](../../verification/operator-runs/test_run_custody.py) | [Reference](../MODEL-RUNS.md) |

@@ -66,7 +66,7 @@ class CandidatePolicyTests(unittest.TestCase):
             with self.subTest(preset=preset):
                 self.assertIsNone(policy.privilege_for_preset(preset))
                 self.assertFalse(policy.tool_grant_allowed_for_preset(preset))
-        for preset in ("gemma4-heretic", "gemma4-heretic-vision", "qwen4-35b-a3b",
+        for preset in ("gemma4-heretic-vision", "qwen4-35b-a3b",
                        "qwen4-35b-a3b-huihui", "qwen4-35b-a3b-obliterated", "qwen4-35b-a3b-ista-gsq",
                        "qwen4-35b-a3b-dealignai", "qwen4-35b-a3b-rebel-think",
                        "qwen4-35b-a3b-openuncensored"):
