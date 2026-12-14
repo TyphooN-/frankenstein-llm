@@ -165,6 +165,26 @@ weights of the same architecture rather than one written by hand — see
 `phr00ty` serves at `temp = 1.5` and emits a correct native call at that setting
 once the template can express one.
 
+## Qwen4 answers HTTP 500 "Conflicting thinking settings"
+
+```text
+Error: Jinja Exception: Conflicting thinking settings: enable_thinking=false with reasoning_effort=xhigh.
+```
+
+The preset serves `reasoning = off` and the client sent a `reasoning_effort`.
+Hermes sends one on every request. The upstream Qwen4 template refuses that
+pair, so the request fails before generation, on every Qwen4 alias at once.
+Switching between Qwen4 aliases does not help. The six affected presets serve a
+pinned override that drops the effort when thinking is off; see
+[configuration](CONFIGURATION.md#chat-templates). If the error returns:
+
+1. Confirm the preset still has its `chat-template-file` line and that
+   `verification/router-functional/test_chat_templates.py` passes.
+2. Restart `llama-router.service`. The router reads `llama-models.ini` at start,
+   so an edited preset is not served until then.
+3. A new Qwen4 preset needs the override its weights' template matches. The test
+   fails for a Qwen4 preset that has none.
+
 ## Hermes cannot see local models
 
 1. Confirm the backend answers:

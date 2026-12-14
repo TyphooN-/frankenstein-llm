@@ -146,13 +146,39 @@ empty. See [developer guide](DEVELOPER-GUIDE.md#adding-a-router-preset).
 
 ## Chat templates
 
-No current preset selects `chat-template-file`. `jinja=1` enables rendering;
-it does not grant tool privileges. No external templates are currently pinned.
+Six Qwen4 presets select `chat-template-file`; `qwen4-35b-a3b-obliterated` and
+the Gemma presets use the template in their weights. `jinja=1` enables
+rendering; it does not grant tool privileges.
+
+| Override | Presets | Read from |
+|---|---|---|
+| `qwen4-35b-a3b-unsloth.jinja` | `qwen4-35b-a3b`, `qwen4-35b-a3b-huihui` | Unsloth Qwen4-35B-A3B UD-Q6_K (Huihui ships the same bytes) |
+| `qwen4-35b-a3b-gsq.jinja` | `qwen4-35b-a3b-ista-gsq`, `qwen4-35b-a3b-dealignai`, `qwen4-35b-a3b-openuncensored` | ISTA GSQ, DealignAI and OpenUncensored GGUFs (identical bytes) |
+| `qwen4-35b-a3b-rebel-think.jinja` | `qwen4-35b-a3b-rebel-think` | Rebel-Think Q8_0 |
+
+Each override is the template extracted from those weights, unchanged, behind a
+short preamble. The preamble exists because `llama-server` passes
+`enable_thinking` on every request and forwards a client's top-level
+`reasoning_effort` even when the preset serves `reasoning = off`, and the
+upstream Qwen4 template raises `Conflicting thinking settings` on
+`enable_thinking=false` with any effort but `off`. Hermes sends an effort on
+every request, so every Qwen4 alias answered HTTP 500. When thinking is off, the
+preamble drops the effort and the template renders its own `off` prompt. With
+thinking on, nothing changes, including the template's rejection of efforts
+other than `xhigh`, `high`, `low` and `off`.
+
+[`test_chat_templates.py`](../../verification/router-functional/test_chat_templates.py)
+pins each override's bytes and the digest of the extracted template it carries.
+It checks that the upstream template raises exactly where the preamble steps in,
+and that wherever upstream renders, the override's output is byte-identical:
+36 contexts covering thinking on and off, five effort settings, and a tool
+round trip. Re-extract from the weights rather than editing a template by hand.
 
 If a preset needs an override, pass the same file to standalone serving and
-the router. Check the loaded template and the training format before relying on
-it. For a future tool-using alias the loaded template must report `supports_tools`,
-and the gate must verify a native round trip. See [troubleshooting](TROUBLESHOOTING.md#model-answers-but-never-calls-a-tool).
+the router (`scripts/serve-model.py` carries the key). Check the loaded template
+and the training format before relying on it. For a future tool-using alias the
+loaded template must report `supports_tools`, and the gate must verify a native
+round trip. See [troubleshooting](TROUBLESHOOTING.md#model-answers-but-never-calls-a-tool).
 
 ## Upstream dependency lock
 

@@ -10,6 +10,9 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`services/systemd/model-torrent-sidecars.timer`](../../services/systemd/model-torrent-sidecars.timer) | [Hourly automation](MODEL-TORRENT-SIDECARS.md#hourly-automation) |
 | [`verification/model-torrents/test_sidecars.py`](../../verification/model-torrents/test_sidecars.py) | [Model torrent workflow](MODEL-TORRENT-SIDECARS.md) |
 | [`config/gpu-placement.json`](../../config/gpu-placement.json) | [Reference](GPU-EXECUTION-AND-MODEL-LOADING.md) |
+| [`config/chat-templates/qwen4-35b-a3b-gsq.jinja`](../../config/chat-templates/qwen4-35b-a3b-gsq.jinja) | [Chat templates](CONFIGURATION.md#chat-templates) |
+| [`config/chat-templates/qwen4-35b-a3b-rebel-think.jinja`](../../config/chat-templates/qwen4-35b-a3b-rebel-think.jinja) | [Chat templates](CONFIGURATION.md#chat-templates) |
+| [`config/chat-templates/qwen4-35b-a3b-unsloth.jinja`](../../config/chat-templates/qwen4-35b-a3b-unsloth.jinja) | [Chat templates](CONFIGURATION.md#chat-templates) |
 | [`config/model-catalog.json`](../../config/model-catalog.json) | [Reference](../MODEL-RUNS.md) |
 | [`.gitignore`](../../.gitignore) | [Reference](ARCHITECTURE.md) |
 | [`.gitmodules`](../../.gitmodules) | [Reference](ARCHITECTURE.md) |
