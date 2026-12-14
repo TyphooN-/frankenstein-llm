@@ -151,7 +151,7 @@ def test_configured_model_pins_include_shards_and_companions():
     assert paths == {p for p in pins if p.startswith(("models/candidates/qwen4-", "models/gemma4-"))}
     vision = presets["gemma4-heretic-vision"]
     assert vision["ctx-size"] == "262144" and vision["ubatch-size"] == "512"
-    assert vision["tensor-split"] == "1,0,0" and vision["mmproj-device"] == "ROCm0"
+    assert vision["tensor-split"] == "1,1,1" and vision["mmproj-device"] == "ROCm0"
     assert vision["cache-type-k"] == vision["cache-type-v"] == "q8_0"
     assert vision["fit"] == "off"
     converted = "qwen4-35b-a3b-openuncensored"

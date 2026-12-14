@@ -117,7 +117,7 @@ context. Regenerate with `python3 scripts/gpu_placement.py`.
 
 | Preset | Size | Split (ROCm0,1,2) | Rule |
 |---|---|---|---|
-| `gemma4-heretic-vision` | 96.24 GiB | `1,0,0` | operator split: b13243 single-card trial |
+| `gemma4-heretic-vision` | 96.24 GiB (13.80 GiB loaded on one card) | `1,1,1` | operator split: requested three-card placement, 10% slower decode measured |
 | `qwen4-35b-a3b` | 88.45 GiB (46.23 GiB loaded) | `4,7,3` | operator split: measured load |
 | `qwen4-35b-a3b-huihui` | 88.45 GiB (46.23 GiB loaded) | `4,7,3` | operator split: measured load |
 | `qwen4-35b-a3b-rebel-think` | 77.97 GiB | `11,22,9` | operator split: b13243 trial |

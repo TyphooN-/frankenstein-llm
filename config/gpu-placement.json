@@ -41,12 +41,12 @@
     "gemma4-heretic-vision": {
       "split": [
         1,
-        0,
-        0
+        1,
+        1
       ],
       "context": 262144,
-      "decided_at": "2026-12-13",
-      "reason": "b13243 native vision trial at this context with q8_0 KV on ROCm0 alone passed (25.86 tok/s decode). The KV upper bound proposes a three-card split; the trial is evidence for one card, not a full-context quality claim."
+      "decided_at": "2026-12-14",
+      "reason": "TyphooN asked on 2026-12-13 for the Gemma 4 preset to use all three GPUs. Measured 2026-12-14 on b13243 with the router's argv, 256-token greedy decode, three timed runs each: 34.43-34.71 tok/s at 1,1,1 against 38.41-38.50 at 1,0,0 (about 10% slower), whole-card VRAM 5.89/5.58/7.32 GiB against 13.80 GiB on ROCm0 alone."
     },
     "qwen4-35b-a3b": {
       "split": [
