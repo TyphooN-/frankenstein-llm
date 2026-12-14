@@ -1,7 +1,8 @@
 //! The `frankenctl` command-line interface.
 //!
 //! Implements the first-real-slice of the command tree from the migration
-//! brief: `doctor`, `config show`/`config check`, `model list`, and
+//! brief: `doctor`, `config show`/`config check`, `model list`, `model aux`
+//! (the Hermes auxiliary-task model, through Hermes's own config CLI), and
 //! `serve <alias>` (plan-only by default; `--execute` is reserved for later
 //! once parity against the Python serving path is demonstrated in the
 //! integration fixtures), plus `verify plan`/`verify run`, the read-only
@@ -82,6 +83,26 @@ pub enum ConfigCmd {
 pub enum ModelCmd {
     /// List configured presets and their catalog entries.
     List,
+    /// Show or set the model of every Hermes auxiliary task this router
+    /// serves (title generation, the local helper and the like).
+    ///
+    /// With no alias, print each router-served task per Hermes profile and
+    /// fail if one names an alias the router does not serve. With an alias,
+    /// refuse anything that is not a preset in llama-models.ini, set it with
+    /// `hermes [-p PROFILE] config set`, and read every changed profile back.
+    /// Tasks served elsewhere are never touched.
+    Aux(AuxArgs),
+}
+
+/// Arguments of `model aux`.
+#[derive(Debug, Args)]
+pub struct AuxArgs {
+    /// The router preset to use; omit it to show the current setting.
+    pub alias: Option<String>,
+    /// Limit to this Hermes profile (repeatable; `default` is the main
+    /// profile). Default: every profile under HERMES_HOME.
+    #[arg(long = "profile", value_name = "NAME")]
+    pub profiles: Vec<String>,
 }
 
 #[derive(Debug, Subcommand)]

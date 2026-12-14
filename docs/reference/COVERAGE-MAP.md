@@ -281,10 +281,12 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`rust/src/doctor.rs`](../../rust/src/doctor.rs) | [Reference](CONFIGURATION.md) |
 | [`rust/src/error.rs`](../../rust/src/error.rs) | [Reference](CONFIGURATION.md) |
 | [`rust/src/gpu.rs`](../../rust/src/gpu.rs) | [Reference](CONFIGURATION.md) |
+| [`rust/src/hermes.rs`](../../rust/src/hermes.rs) | [Hermes auxiliary tasks](../HERMES-DESKTOP-LOCAL-MODELS.md#auxiliary-tasks) |
 | [`rust/src/lib.rs`](../../rust/src/lib.rs) | [Reference](CONFIGURATION.md) |
 | [`rust/src/main.rs`](../../rust/src/main.rs) | [Reference](CONFIGURATION.md) |
 | [`rust/src/manifest.rs`](../../rust/src/manifest.rs) | [Reference](OPERATIONS.md#verifying-artifacts-with-frankenctl) |
 | [`rust/src/verify.rs`](../../rust/src/verify.rs) | [Reference](OPERATIONS.md#verifying-artifacts-with-frankenctl) |
+| [`rust/tests/model_aux_cli.rs`](../../rust/tests/model_aux_cli.rs) | [Hermes auxiliary tasks](../HERMES-DESKTOP-LOCAL-MODELS.md#auxiliary-tasks) |
 | [`rust/tests/serve_parity.rs`](../../rust/tests/serve_parity.rs) | [Reference](CONFIGURATION.md) |
 | [`rust/tests/verify_cli.rs`](../../rust/tests/verify_cli.rs) | [Reference](OPERATIONS.md#verifying-artifacts-with-frankenctl) |
 | [`ignore/FRANKENSTEIN_LLM_X99_ROCM_STABILITY_POSTMORTEM.md`](../../ignore/FRANKENSTEIN_LLM_X99_ROCM_STABILITY_POSTMORTEM.md) | [Reference](TROUBLESHOOTING.md) |

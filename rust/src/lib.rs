@@ -11,6 +11,7 @@ pub mod doctor;
 pub mod downloads;
 pub mod error;
 pub mod gpu;
+pub mod hermes;
 pub mod inventory;
 pub mod manifest;
 pub mod report;

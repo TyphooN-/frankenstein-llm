@@ -82,10 +82,33 @@ If Desktop cannot see local models, verify `http://127.0.0.1:8080/v1/models` thr
 After an unclean power loss, do not trust a model merely because its byte size is complete. Re-run the published SHA-256 check before loading it. Check every shard and companion. Do not use excluded files or hard links to them;
 see `config/qualification-integrity.json` for pins and exclusions.
 
+## Auxiliary tasks
+
+Hermes also sends small side jobs to the router: session titles
+(`title_generation`), profile descriptions (`profile_describer`) and the local
+helper (`local_helper`). Each Hermes profile names their model in its own
+`auxiliary` settings. `frankenctl model aux` shows and changes that model for
+every auxiliary task whose `base_url` is this router, in every profile:
+
+```bash
+cargo build --offline --manifest-path rust/Cargo.toml
+rust/target/debug/frankenctl model aux                            # show
+rust/target/debug/frankenctl model aux qwen4-35b-a3b-rebel-think  # switch all
+rust/target/debug/frankenctl model aux qwen4-35b-a3b --profile omh-tui
+```
+
+Showing fails when a task names an alias the router does not serve, such as a
+retired preset. Setting accepts only a preset in `llama-models.ini`, writes
+through `hermes [-p PROFILE] config set`, reads each changed profile back, and
+leaves tasks served elsewhere alone. The same change for one task by hand is
+`hermes config set auxiliary.title_generation.model <alias>`, with `-p omh-tui`
+for that profile.
+
 ## GPU coexistence
 
 Qwen4 requests a three-card split and requests the projector on `ROCm1`. Gemma
-requests `1,0,0`, with its vision projector on `ROCm0`. Check actual usage and
+requests `1,1,1`, with its vision projector on `ROCm0`. The DeepSeek presets are
+placed at load by `--fit` across all three cards. Check actual usage and
 other clients before stopping the router. Only do so during authorized downtime.
 
 Before heavy ComfyUI image/video work:

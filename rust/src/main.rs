@@ -4,6 +4,7 @@
 //! `lib.rs` and its modules so it can be unit-tested and later reused by a
 //! `frankend` daemon.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
@@ -13,6 +14,7 @@ use clap::Parser;
 use frankenctl::cli::{self, Cli, Commands};
 use frankenctl::config::{self, Serving};
 use frankenctl::doctor::Doctor;
+use frankenctl::hermes;
 use frankenctl::inventory::{self, Inventory};
 use frankenctl::manifest::{ArtifactFile, ManifestError};
 use frankenctl::verification::{self, ConsumerCoverage, Coverage, RunReport, RunState};
@@ -73,6 +75,7 @@ fn run(cmd: &Commands, root: &std::path::Path) -> std::result::Result<String, St
             }
         },
         Commands::Model(cli::ModelCmd::List) => model_list(root),
+        Commands::Model(cli::ModelCmd::Aux(args)) => model_aux(root, args),
         Commands::Serve {
             alias,
             list,
@@ -360,6 +363,59 @@ fn model_list(root: &std::path::Path) -> std::result::Result<String, String> {
         out.push_str(&format!("{body:<width$}  [compatibility alias: {alias}]\n"));
     }
     Ok(out)
+}
+
+/// `frankenctl model aux [ALIAS] [--profile NAME]...`: show, or set, the model
+/// of every Hermes auxiliary task this router serves.
+fn model_aux(root: &Path, args: &cli::AuxArgs) -> std::result::Result<String, String> {
+    let presets =
+        config::load_presets(&root.join("llama-models.ini")).map_err(|e| e.to_string())?;
+    let served: BTreeSet<String> = presets.keys().cloned().collect();
+    if let Some(alias) = &args.alias {
+        if !served.contains(alias) {
+            let choices: Vec<&str> = served.iter().map(String::as_str).collect();
+            return Err(format!(
+                "{alias} is not a preset this router serves; choose one of: {}",
+                choices.join(", ")
+            ));
+        }
+    }
+    let serving = load_serving(root)?;
+    let router = format!("http://{}:{}", serving.host, serving.port);
+    let runner = hermes::Hermes::from_env();
+    let profiles = if args.profiles.is_empty() {
+        hermes::profiles(&hermes::home())
+    } else {
+        args.profiles.clone()
+    };
+    if profiles.is_empty() {
+        return Err(format!(
+            "no Hermes profile found under {}",
+            hermes::home().display()
+        ));
+    }
+    let tasks = hermes::routed_tasks(&runner, &profiles, &router)?;
+    if tasks.is_empty() {
+        return Err(format!(
+            "no Hermes auxiliary task in {} uses {router}",
+            profiles.join(", ")
+        ));
+    }
+    match &args.alias {
+        None => {
+            let (table, unserved) = hermes::render(&tasks, &served);
+            if unserved == 0 {
+                return Ok(table);
+            }
+            print!("{table}");
+            Err(format!(
+                "{unserved} auxiliary task{} an alias this router does not serve; \
+                 set one with `frankenctl model aux <alias>`",
+                if unserved == 1 { " names" } else { "s name" }
+            ))
+        }
+        Some(alias) => hermes::set_all(&runner, &tasks, alias),
+    }
 }
 
 fn serve_plan(
