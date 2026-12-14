@@ -504,6 +504,7 @@ class PhaseStatusTests(SupervisorTestCase):
         self.assertEqual("failed", status)
         self.assertIn("expected 4", detail)
 
+
     def test_state_round_trips_and_leaves_no_temp_file(self):
         self.supervisor.atomic_json({"status": "running", "steps": {}})
         self.assertEqual({"status": "running", "steps": {}},
@@ -558,6 +559,88 @@ class PhaseStatusTests(SupervisorTestCase):
     def test_state_from_another_schema_is_not_resumed(self):
         self.supervisor.STATE.write_text(json.dumps({"schema": "something/9", "steps": {"a": 1}}))
         self.assertEqual({}, self.supervisor.load_state()["steps"])
+
+
+class QueueCompleteOnDiskTests(SupervisorTestCase):
+    """A queue with no download state is judged by the bytes its document names.
+
+    The download service that writes ``download-state*.json`` and the completion
+    stamps is disabled on this host. Two queues lost their state and stamp while
+    every file they describe stayed in place at its declared size, and the
+    supervisor waited forever for a stamp nobody would write again.
+    """
+
+    WAITING = ("waiting", "download-state.json: FileNotFoundError")
+
+    def write_queue(self, files):
+        """``files`` is a list of (declared size, bytes on disk or None)."""
+        entries = []
+        for index, (declared, actual) in enumerate(files):
+            destination = self.sandbox / f"weights-{index}.gguf"
+            if actual is not None:
+                destination.write_bytes(b"x" * actual)
+            entries.append({"destination": str(destination), "size": declared})
+        (self.sandbox / "download-queue.json").write_text(json.dumps(
+            {"artifacts": [{"key": "fixture", "files": entries}]}))
+
+    def status(self, expected="7"):
+        return self.supervisor.phase_status(self.sandbox / "download-state.json",
+                                            self.sandbox / "downloads-complete.ok", expected)
+
+    def test_a_queue_complete_on_disk_is_ready_without_download_state(self):
+        self.write_queue([(3, 3), (4, 4)])
+        self.assertEqual(("ready", "download-queue.json: complete on disk"), self.status())
+
+    def test_a_missing_or_short_file_still_waits(self):
+        for files in ([(3, 3), (4, None)], [(3, 3), (4, 2)]):
+            with self.subTest(files=files):
+                for stale in self.sandbox.glob("weights-*"):
+                    stale.unlink()
+                self.write_queue(files)
+                self.assertEqual(self.WAITING, self.status())
+
+    def test_a_file_still_being_fetched_still_waits(self):
+        self.write_queue([(3, 3), (4, 4)])
+        (self.sandbox / "weights-1.gguf.partial").write_bytes(b"x")
+        self.assertEqual(self.WAITING, self.status())
+
+    def test_an_entry_without_a_declared_size_proves_nothing(self):
+        self.write_queue([(3, 3)])
+        (self.sandbox / "download-queue.json").write_text(json.dumps(
+            {"artifacts": [{"files": [{"destination": str(self.sandbox / "weights-0.gguf")}]}]}))
+        self.assertEqual(self.WAITING, self.status(expected="3"))
+
+    def test_without_a_queue_document_or_with_an_empty_one_the_wait_is_unchanged(self):
+        self.assertEqual(self.WAITING, self.status())
+        (self.sandbox / "download-queue.json").write_text('{"artifacts": []}')
+        self.assertEqual(self.WAITING, self.status(expected="0"))
+
+    def test_a_complete_queue_that_no_longer_adds_up_to_the_stamp_fails(self):
+        # The expected total is the stamp the supervisor would have read. A queue
+        # document that no longer adds up to it changed without the supervisor,
+        # and no amount of waiting resolves that.
+        self.write_queue([(3, 3), (4, 4)])
+        status, detail = self.status(expected="8")
+        self.assertEqual("failed", status)
+        self.assertIn("7 bytes", detail)
+        self.assertIn("expected 8", detail)
+
+    def test_a_wrong_stamp_is_not_overruled_by_the_bytes_on_disk(self):
+        self.write_queue([(3, 3), (4, 4)])
+        (self.sandbox / "downloads-complete.ok").write_text("6\n")
+        self.assertEqual(self.WAITING, self.status())
+
+    def test_the_queue_is_found_by_the_download_service_naming(self):
+        # download_service.py names a queue's files download-queue{suffix}.json
+        # and download-state{suffix}.json; the supervisor must pair them the same way.
+        destination = self.sandbox / "weights-0.gguf"
+        destination.write_bytes(b"x" * 5)
+        (self.sandbox / "download-queue-phase4.json").write_text(json.dumps(
+            {"artifacts": [{"files": [{"destination": str(destination), "size": 5}]}]}))
+        self.assertEqual(("ready", "download-queue-phase4.json: complete on disk"),
+                         self.supervisor.phase_status(
+                             self.sandbox / "download-state-phase4.json",
+                             self.sandbox / "downloads-phase4-complete.ok", "5"))
 
 
 class InputFingerprintResilienceTests(SupervisorTestCase):

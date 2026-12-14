@@ -476,6 +476,12 @@ def phase_status(state_path: Path, stamp_path: Path, expected: str) -> tuple[str
         return "ready", state_path.name
     try:
         state = json.loads(state_path.read_text(encoding="utf-8"))
+    except FileNotFoundError as error:
+        if stamp is None:
+            on_disk = complete_on_disk(state_path, expected)
+            if on_disk is not None:
+                return on_disk
+        return "waiting", f"{state_path.name}: {type(error).__name__}"
     except (OSError, json.JSONDecodeError) as error:
         return "waiting", f"{state_path.name}: {type(error).__name__}"
     status = state.get("status")
@@ -484,6 +490,50 @@ def phase_status(state_path: Path, stamp_path: Path, expected: str) -> tuple[str
     if stamp is None:
         return "waiting", f"{stamp_path.name}: missing"
     return "failed", f"{stamp_path.name}: expected {expected}, got {stamp!r}"
+
+
+def complete_on_disk(state_path: Path, expected: str) -> tuple[str, str] | None:
+    """Readiness of a queue that has neither download state nor a stamp.
+
+    The download service that writes ``download-state*.json`` and the completion
+    stamps is disabled on this host, and two queues lost their state and stamp
+    while every file they describe stayed in place; the qualification then
+    waited forever for a stamp nobody would write again. The queue document is
+    found by the download service's own naming (``download-queue{suffix}.json``
+    beside ``download-state{suffix}.json``). It counts as complete only when every
+    declared file is present at its declared size with no ``.partial`` sibling,
+    and the declared sizes add up to the byte total the stamp would carry. A
+    complete queue that adds up to anything else changed without this supervisor
+    and fails; anything less than complete returns None and the wait goes on.
+    """
+    queue_path = state_path.with_name(
+        state_path.name.replace("download-state", "download-queue", 1))
+    try:
+        document = json.loads(queue_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    entries = [entry for artifact in document.get("artifacts", [])
+               for entry in artifact.get("files", [])]
+    if not entries:
+        return None
+    total = 0
+    for entry in entries:
+        destination = Path(entry.get("destination", ""))
+        size = entry.get("size")
+        if not destination.name or not isinstance(size, int):
+            return None
+        try:
+            if destination.stat().st_size != size:
+                return None
+        except OSError:
+            return None
+        if destination.with_name(destination.name + ".partial").exists():
+            return None
+        total += size
+    if str(total) != expected:
+        return "failed", (f"{queue_path.name}: complete on disk with {total} bytes,"
+                          f" expected {expected}")
+    return "ready", f"{queue_path.name}: complete on disk"
 
 
 def artifacts_in_flight() -> list[str]:
