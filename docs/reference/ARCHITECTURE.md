@@ -278,7 +278,7 @@ Three privilege tiers, most restrictive first:
 | Tier | May generate text | May receive tools | Holders |
 |---|---|---|---|
 | `read-only` | no | no | UI-Mate-9B, WeMM-Embedding-2B, FLUX.2-klein-4B, Qwen3-ASR-1.7B |
-| `low` | yes | never | `gemma4-heretic-vision` and the seven `qwen4-35b-a3b*` presets |
+| `low` | yes | never | `gemma4-heretic-vision`, the seven `qwen4-35b-a3b*` presets and the two `deepseek-v41-flash*` presets |
 | `tool-using` | yes | yes | none: every current preset is `low` |
 
 Four structural rules, each a function that returns `False` when the evidence it

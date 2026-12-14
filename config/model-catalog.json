@@ -30,5 +30,13 @@
   "qwen4-35b-a3b-rebel-think": {
     "source": "mradermacher/Qwen4-35B-A3B-Rebel-Think-GGUF Q8_0 @6b90519e4d",
     "purpose": "Rebel-Think text and image reading; no executable tools"
+  },
+  "deepseek-v41-flash-coder-ista": {
+    "source": "ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-GGUF IQ2_XXS @54229d38d5",
+    "purpose": "DeepSeek V4.1 Flash Coder text and image reading; no executable tools"
+  },
+  "deepseek-v41-flash-ista": {
+    "source": "ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF IQ1_M @65d53bc8be",
+    "purpose": "DeepSeek V4.1 Flash text reading; no executable tools"
   }
 }

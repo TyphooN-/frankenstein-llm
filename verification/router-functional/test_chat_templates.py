@@ -84,6 +84,36 @@ LOCAL_OVERRIDES: dict[str, str] = {
     "qwen4-35b-a3b-unsloth.jinja": "af53541bf22af0b218ef0c38539264b9f4820ac6b274074687f4906af2ef7797",
     "qwen4-35b-a3b-gsq.jinja": "81d52d8164c43d3d3773232e20437d3f58132799b3f0e83ce8c629e6efd194ff",
     "qwen4-35b-a3b-rebel-think.jinja": "f2a55ed560e20de7858ae3d013b8eb92035d94f633c0193813f0b0bfa1332f75",
+    "deepseek-v41-flash.jinja": "e4a8baee82d7d299e9180d4089b1633b222a61b88c76414a7b0934bf6f7646fd",
+}
+
+# DeepSeek V4.1 Flash override, pinned 2026-12-14 when the operator asked for
+# both DeepSeek presets: the template both ISTA quants embed, unchanged, behind
+# DEEPSEEK_PREAMBLE. That template validates reasoning_effort before it decides
+# whether to think, so Hermes' xhigh, medium and minimal raise with thinking off.
+DEEPSEEK_PREAMBLE = (
+    "{#- Frankenstein override, pinned by verification/router-functional/test_chat_templates.py.\n"
+    "    llama-server passes enable_thinking on every request and forwards a client's\n"
+    "    top-level reasoning_effort into the template even when the preset serves\n"
+    "    --reasoning off. DeepSeek V4.1's template checks the effort before it decides\n"
+    "    whether to think and accepts only an integer from 1 to 100 or low, high or max,\n"
+    "    so a Hermes request at xhigh, medium or minimal ended in HTTP 500 with thinking off.\n"
+    "    Thinking switched off by the preset or the request wins: the effort is dropped.\n"
+    "    Everything after this preamble is the template extracted from the source weights. -#}\n"
+    "{%- set enable_thinking = enable_thinking | default(none) -%}\n"
+    "{%- set reasoning_effort = reasoning_effort | default(none) -%}\n"
+    "{%- if enable_thinking is boolean and not enable_thinking -%}\n"
+    "    {%- set reasoning_effort = none -%}\n"
+    "{%- endif -%}\n"
+)
+DEEPSEEK_SOURCES: dict[str, tuple[str, tuple[str, ...]]] = {
+    "deepseek-v41-flash.jinja": ("4d61d22c90ea0cdf15c7e298f7215f23eeffd20f8eed8fb517fda5fb64693d99", (
+        "models/candidates/ista-deepseek-coder-gsq/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-IQ2_XXS-00001-of-00006.gguf",
+        "models/candidates/ista-deepseek-gsq/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ1_M-00001-of-00006.gguf")),
+}
+DEEPSEEK_PRESETS: dict[str, str] = {
+    "deepseek-v41-flash-coder-ista": "deepseek-v41-flash.jinja",
+    "deepseek-v41-flash-ista": "deepseek-v41-flash.jinja",
 }
 
 TOOLS = [{"type": "function", "function": {
@@ -386,6 +416,109 @@ class Qwen4OverrideTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "Unexpected reasoning effort max"):
                     render(name, messages=MESSAGES, add_generation_prompt=True,
                            enable_thinking=True, reasoning_effort="max")
+
+
+class DeepSeekOverrideTests(unittest.TestCase):
+    """What the DeepSeek V4.1 override changes, and everything it must leave alone."""
+
+    def source(self, name: str) -> str:
+        body = checkout_template(TEMPLATES / name, name).read_text()
+        self.assertTrue(body.startswith(DEEPSEEK_PREAMBLE), f"{name} lost its preamble")
+        return body[len(DEEPSEEK_PREAMBLE):]
+
+    def presets(self):
+        parser = configparser.ConfigParser(interpolation=None)
+        with (ROOT / "llama-models.ini").open(encoding="utf-8") as presets:
+            parser.read_file(presets)
+        return parser
+
+    def test_the_override_is_the_extracted_template_behind_the_preamble(self):
+        for name, (digest, _) in DEEPSEEK_SOURCES.items():
+            with self.subTest(template=name):
+                self.assertEqual(digest, hashlib.sha256(self.source(name).encode()).hexdigest(),
+                                 f"{name} no longer carries the template read from its weights")
+
+    def test_each_deepseek_preset_serves_the_override_with_thinking_off(self):
+        parser = self.presets()
+        default = parser["*"].get("reasoning") if parser.has_section("*") else None
+        for alias, name in DEEPSEEK_PRESETS.items():
+            with self.subTest(alias=alias):
+                preset = parser[alias]
+                self.assertEqual(str(LEGACY_TEMPLATE_DIR / name), preset.get("chat-template-file"))
+                self.assertEqual("off", preset.get("reasoning", default))
+                self.assertTrue(any(preset["model"].endswith(weights)
+                                    for weights in DEEPSEEK_SOURCES[name][1]),
+                                f"{alias} serves weights its override was not read from")
+        deepseek = {section for section in parser.sections() if section.startswith("deepseek-")}
+        self.assertEqual(set(DEEPSEEK_PRESETS), deepseek)
+
+    def test_each_preset_embeds_the_template_the_override_was_read_from(self):
+        parser = self.presets()
+        for alias, name in DEEPSEEK_PRESETS.items():
+            with self.subTest(alias=alias):
+                weights = Path(parser[alias]["model"])
+                if not weights.is_file():
+                    self.skipTest(f"{weights} is not on this host")
+                embedded = gguf_header.read_header(weights)["metadata"].get("tokenizer.chat_template")
+                self.assertEqual(DEEPSEEK_SOURCES[name][0],
+                                 hashlib.sha256(str(embedded).encode()).hexdigest())
+
+    @unittest.skipIf(jinja2 is None, "jinja2 is not installed")
+    def test_upstream_raises_exactly_where_the_preamble_steps_in(self):
+        for name in DEEPSEEK_SOURCES:
+            for effort in ("minimal", "medium", "xhigh"):
+                with self.subTest(template=name, effort=effort):
+                    with self.assertRaisesRegex(RuntimeError, "Invalid reasoning effort"):
+                        render_text(self.source(name), messages=MESSAGES,
+                                    add_generation_prompt=True, enable_thinking=False,
+                                    reasoning_effort=effort)
+
+    @unittest.skipIf(jinja2 is None, "jinja2 is not installed")
+    def test_thinking_off_drops_any_client_effort(self):
+        for name in DEEPSEEK_SOURCES:
+            plain = render_text(self.source(name), messages=MESSAGES,
+                                add_generation_prompt=True, enable_thinking=False)
+            for effort in (None, "none", "off", "minimal", "low", "medium", "high", "xhigh",
+                           "max", 40, "60"):
+                with self.subTest(template=name, effort=effort):
+                    context = dict(messages=MESSAGES, add_generation_prompt=True,
+                                   enable_thinking=False)
+                    if effort is not None:
+                        context["reasoning_effort"] = effort
+                    self.assertEqual(plain, render(name, **context))
+
+    @unittest.skipIf(jinja2 is None, "jinja2 is not installed")
+    def test_output_is_unchanged_wherever_upstream_renders(self):
+        compared = 0
+        for name in DEEPSEEK_SOURCES:
+            source = self.source(name)
+            for thinking, effort, conversation in itertools.product(
+                    (False, True), (None, "low", "high", "max", "xhigh", 30), (False, True)):
+                context = dict(messages=QWEN4_CONVERSATION if conversation else MESSAGES,
+                               add_generation_prompt=True, enable_thinking=thinking)
+                if conversation:
+                    context["tools"] = TOOLS
+                if effort is not None:
+                    context["reasoning_effort"] = effort
+                try:
+                    expected = render_text(source, **context)
+                except RuntimeError:
+                    continue
+                compared += 1
+                with self.subTest(template=name, thinking=thinking, effort=effort,
+                                  conversation=conversation):
+                    self.assertEqual(expected, render(name, **context))
+        self.assertEqual(20, compared, "the comparison lost its coverage")
+
+    @unittest.skipIf(jinja2 is None, "jinja2 is not installed")
+    def test_thinking_on_keeps_upstream_effort_validation(self):
+        # As for Qwen4: llama.cpp probes effort levels with thinking on, and this
+        # rejection keeps the server's 400 that lists the supported levels.
+        for name in DEEPSEEK_SOURCES:
+            with self.subTest(template=name):
+                with self.assertRaisesRegex(RuntimeError, "Invalid reasoning effort: xhigh"):
+                    render(name, messages=MESSAGES, add_generation_prompt=True,
+                           enable_thinking=True, reasoning_effort="xhigh")
 
 
 if __name__ == "__main__":

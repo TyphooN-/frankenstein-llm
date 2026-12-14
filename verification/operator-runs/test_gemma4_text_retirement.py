@@ -10,6 +10,7 @@ import configparser
 import importlib.util
 import json
 from pathlib import Path
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -62,3 +63,17 @@ def test_no_gate_or_policy_routes_to_the_retired_preset():
     gate = _load("verification/router-functional/gate_router_models.py")
     assert RETIRED not in gate.CHAT_MODELS + gate.VISION_MODELS
     assert KEPT in gate.VISION_MODELS
+
+
+def test_the_model_switch_lists_name_each_alias_once():
+    # The retirement renamed the text preset's /model line to the vision alias,
+    # which left the vision alias listed twice in both guides.
+    for guide in ("docs/USER-GUIDE.md", "docs/HERMES-DESKTOP-LOCAL-MODELS.md"):
+        text = (ROOT / guide).read_text(encoding="utf-8")
+        lists = [[line.split()[1] for line in block.splitlines() if line.startswith("/model ")]
+                 for block in re.findall(r"```text\n(.*?)```", text, re.S)]
+        lists = [names for names in lists if names]
+        assert lists, f"{guide} has no /model list"
+        for names in lists:
+            assert len(names) == len(set(names)), (guide, names)
+            assert names.count(KEPT) == 1, (guide, names)

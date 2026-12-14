@@ -26,7 +26,6 @@ hermes desktop --skip-build
 
 ```text
 /model gemma4-heretic-vision
-/model gemma4-heretic-vision
 /model qwen4-35b-a3b
 /model qwen4-35b-a3b-huihui
 /model qwen4-35b-a3b-obliterated
@@ -34,6 +33,8 @@ hermes desktop --skip-build
 /model qwen4-35b-a3b-dealignai
 /model qwen4-35b-a3b-openuncensored
 /model qwen4-35b-a3b-rebel-think
+/model deepseek-v41-flash-coder-ista
+/model deepseek-v41-flash-ista
 ```
 
 4. Start a fresh chat after switching model families.
@@ -52,6 +53,8 @@ configured, the DFlash draft.
 - `qwen4-35b-a3b-dealignai` — dealignai text and image reading; no executable tools. `Qwen4-35B-A3B-Q8_0.gguf` + `mmproj-Qwen4-35B-A3B-BF16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf`. Context: `524288`.
 - `qwen4-35b-a3b-openuncensored` — OpenUncensored text and image reading; no executable tools. `Qwen4-35B-A3B-OpenUncensored-Q8_0.gguf` + `mmproj-F16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf`. Context: `524288`.
 - `qwen4-35b-a3b-rebel-think` — Rebel-Think text and image reading; no executable tools. `Qwen4-35B-A3B-Rebel-Think.Q8_0.gguf` + `Qwen4-35B-A3B-Rebel-Think.mmproj-f16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf`. Context: `524288`.
+- `deepseek-v41-flash-coder-ista` — DeepSeek V4.1 Flash Coder text and image reading; no executable tools; about 8 tok/s. `DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-IQ2_XXS-00001-of-00006.gguf` + `mmproj-DeepSeek-V4.1-Flash-1017-BF16.gguf`. Context: `524288`.
+- `deepseek-v41-flash-ista` — DeepSeek V4.1 Flash text reading; no executable tools; about 1.4 tok/s. `DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ1_M-00001-of-00006.gguf`. Context: `524288`.
 
 Unsloth and Huihui share entry filenames, not directories. Check full paths with
 `python3 scripts/serve-model.py --list --details` before loading a preset.

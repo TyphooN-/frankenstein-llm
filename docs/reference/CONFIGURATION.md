@@ -98,6 +98,8 @@ presets also set `temp=0.7`, `top-p=0.8`, `top-k=20`, `min-p=0.0`,
 | `qwen4-35b-a3b-dealignai` | `models/candidates/qwen4-35b-a3b-dealignai/Qwen4-35B-A3B-Q8_0.gguf` | `ctx=524288`, `tensor-split=11,22,9`, `cache-type-k/v=q8_0`, `mmproj=mmproj-Qwen4-35B-A3B-BF16.gguf`, `mmproj-device=ROCm1`, `spec-type=draft-dflash`, `model-draft=dflash-Qwen4-35B-A3B-Q8_0.gguf`, `fit=off` | low |
 | `qwen4-35b-a3b-openuncensored` | `models/candidates/qwen4-35b-a3b-openuncensored/Qwen4-35B-A3B-OpenUncensored-Q8_0.gguf` | `ctx=524288`, `tensor-split=11,22,9`, `cache-type-k/v=q8_0`, `mmproj=mmproj-F16.gguf`, `mmproj-device=ROCm1`, `spec-type=draft-dflash`, `model-draft=dflash-Qwen4-35B-A3B-Q8_0.gguf`, `fit=off` | low |
 | `qwen4-35b-a3b-rebel-think` | `models/candidates/qwen4-35b-a3b-rebel-think/Qwen4-35B-A3B-Rebel-Think.Q8_0.gguf` | `ctx=524288`, `tensor-split=11,22,9`, `cache-type-k/v=q8_0`, `mmproj=Qwen4-35B-A3B-Rebel-Think.mmproj-f16.gguf`, `mmproj-device=ROCm1`, `spec-type=draft-dflash`, `model-draft=dflash-Qwen4-35B-A3B-Q8_0.gguf`, `fit=off` | low |
+| `deepseek-v41-flash-coder-ista` | `models/candidates/ista-deepseek-coder-gsq/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-IQ2_XXS-00001-of-00006.gguf` | `ctx=524288`, `tensor-split=0,0,0`, `fit=on`, `fit-target=1280,1280,3840`, `gpu-layers=auto`, `cache-type-k/v=q8_0`, `mmproj=mmproj-DeepSeek-V4.1-Flash-1017-BF16.gguf`, `load-mode=mmap`, `lazy-mode=on` | low |
+| `deepseek-v41-flash-ista` | `models/candidates/ista-deepseek-gsq/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ1_M-00001-of-00006.gguf` | `ctx=524288`, `tensor-split=0,0,0`, `fit=on`, `fit-target=1280,1280,3840`, `gpu-layers=auto`, `cache-type-k/v=q8_0`, `load-mode=mmap`, `lazy-mode=on`; text only | low |
 
 For an entry ending in `-00001-of-00002.gguf`, keep the second shard in the
 same directory. Unsloth and Huihui use the same shard filenames but different
@@ -145,8 +147,8 @@ empty. See [developer guide](DEVELOPER-GUIDE.md#adding-a-router-preset).
 
 ## Chat templates
 
-Six Qwen4 presets select `chat-template-file`; `qwen4-35b-a3b-obliterated` and
-the Gemma presets use the template in their weights. `jinja=1` enables
+Six Qwen4 presets and both DeepSeek presets select `chat-template-file`;
+`qwen4-35b-a3b-obliterated` and the Gemma presets use the template in their weights. `jinja=1` enables
 rendering; it does not grant tool privileges.
 
 | Override | Presets | Read from |
@@ -154,6 +156,7 @@ rendering; it does not grant tool privileges.
 | `qwen4-35b-a3b-unsloth.jinja` | `qwen4-35b-a3b`, `qwen4-35b-a3b-huihui` | Unsloth Qwen4-35B-A3B UD-Q6_K (Huihui ships the same bytes) |
 | `qwen4-35b-a3b-gsq.jinja` | `qwen4-35b-a3b-ista-gsq`, `qwen4-35b-a3b-dealignai`, `qwen4-35b-a3b-openuncensored` | ISTA GSQ, DealignAI and OpenUncensored GGUFs (identical bytes) |
 | `qwen4-35b-a3b-rebel-think.jinja` | `qwen4-35b-a3b-rebel-think` | Rebel-Think Q8_0 |
+| `deepseek-v41-flash.jinja` | `deepseek-v41-flash-coder-ista`, `deepseek-v41-flash-ista` | ISTA GSQ-RCO DeepSeek V4.1 Flash base and Coder GGUFs (identical bytes) |
 
 Each override is the template extracted from those weights, unchanged, behind a
 short preamble. The preamble exists because `llama-server` passes

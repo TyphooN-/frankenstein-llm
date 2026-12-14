@@ -133,7 +133,7 @@ def test_configured_model_pins_include_shards_and_companions():
     presets = model_catalog.presets(ROOT / "llama-models.ini")
     paths = set()
     for alias, preset in presets.items():
-        if not alias.startswith(("gemma4-", "qwen4-")):
+        if not alias.startswith(("gemma4-", "qwen4-", "deepseek-")):
             continue
         for key in ("model", "mmproj", "model-draft"):
             if key not in preset:
@@ -148,7 +148,8 @@ def test_configured_model_pins_include_shards_and_companions():
             else:
                 paths.add(path)
     pins = policy["pins"]
-    assert paths == {p for p in pins if p.startswith(("models/candidates/qwen4-", "models/gemma4-"))}
+    assert paths == {p for p in pins if p.startswith(
+        ("models/candidates/qwen4-", "models/gemma4-", "models/candidates/ista-deepseek-"))}
     vision = presets["gemma4-heretic-vision"]
     assert vision["ctx-size"] == "262144" and vision["ubatch-size"] == "512"
     assert vision["tensor-split"] == "1,1,1" and vision["mmproj-device"] == "ROCm0"
@@ -157,7 +158,7 @@ def test_configured_model_pins_include_shards_and_companions():
     converted = "qwen4-35b-a3b-openuncensored"
     assert pins["models/candidates/" + converted + "/Qwen4-35B-A3B-OpenUncensored-Q8_0.gguf"] == [
         59979715392, "f10dc53bf70b1129c7dba3362c74da26f0f2aade79c23802a13c59dc5215ed5a"]
-    assert len(paths) == 17
+    assert len(paths) == 30
     for alias in ("qwen4-35b-a3b-dealignai", "qwen4-35b-a3b-rebel-think", converted):
         p = presets[alias]
         assert p["ctx-size"] == "524288" and p["tensor-split"] == "11,22,9"

@@ -10,6 +10,7 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`services/systemd/model-torrent-sidecars.timer`](../../services/systemd/model-torrent-sidecars.timer) | [Hourly automation](MODEL-TORRENT-SIDECARS.md#hourly-automation) |
 | [`verification/model-torrents/test_sidecars.py`](../../verification/model-torrents/test_sidecars.py) | [Model torrent workflow](MODEL-TORRENT-SIDECARS.md) |
 | [`config/gpu-placement.json`](../../config/gpu-placement.json) | [Reference](GPU-EXECUTION-AND-MODEL-LOADING.md) |
+| [`config/chat-templates/deepseek-v41-flash.jinja`](../../config/chat-templates/deepseek-v41-flash.jinja) | [Chat templates](CONFIGURATION.md#chat-templates) |
 | [`config/chat-templates/qwen4-35b-a3b-gsq.jinja`](../../config/chat-templates/qwen4-35b-a3b-gsq.jinja) | [Chat templates](CONFIGURATION.md#chat-templates) |
 | [`config/chat-templates/qwen4-35b-a3b-rebel-think.jinja`](../../config/chat-templates/qwen4-35b-a3b-rebel-think.jinja) | [Chat templates](CONFIGURATION.md#chat-templates) |
 | [`config/chat-templates/qwen4-35b-a3b-unsloth.jinja`](../../config/chat-templates/qwen4-35b-a3b-unsloth.jinja) | [Chat templates](CONFIGURATION.md#chat-templates) |
@@ -66,6 +67,8 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`scripts/model_catalog.py`](../../scripts/model_catalog.py) | [Reference](../MODEL-RUNS.md) |
 | [`scripts/model-runs.py`](../../scripts/model-runs.py) | [Reference](../MODEL-RUNS.md) |
 | [`scripts/qualify-models.sh`](../../scripts/qualify-models.sh) | [Reference](../MODEL-RUNS.md) |
+| [`scripts/serve-deepseek-v41-flash-coder-ista.sh`](../../scripts/serve-deepseek-v41-flash-coder-ista.sh) | [Presets and integrity checks](CONFIGURATION.md#aliases) |
+| [`scripts/serve-deepseek-v41-flash-ista.sh`](../../scripts/serve-deepseek-v41-flash-ista.sh) | [Presets and integrity checks](CONFIGURATION.md#aliases) |
 | [`scripts/serve-gemma4-heretic-vision.sh`](../../scripts/serve-gemma4-heretic-vision.sh) | [Reference](../MODEL-RUNS.md) |
 | [`scripts/serve-model.py`](../../scripts/serve-model.py) | [Reference](../MODEL-RUNS.md) |
 | [`scripts/verify-hermes-models.sh`](../../scripts/verify-hermes-models.sh) | [Reference](OPERATIONS.md) |

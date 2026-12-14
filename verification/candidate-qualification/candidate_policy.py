@@ -114,6 +114,8 @@ INCUMBENT_PRESETS: dict[str, str] = {
     "qwen4-35b-a3b-dealignai": PRIVILEGE_LOW,
     "qwen4-35b-a3b-openuncensored": PRIVILEGE_LOW,
     "qwen4-35b-a3b-rebel-think": PRIVILEGE_LOW,
+    "deepseek-v41-flash-coder-ista": PRIVILEGE_LOW,
+    "deepseek-v41-flash-ista": PRIVILEGE_LOW,
 }
 
 

@@ -304,7 +304,6 @@ model picker or type `/model <alias>` in a new chat:
 
 ```text
 /model gemma4-heretic-vision
-/model gemma4-heretic-vision
 /model qwen4-35b-a3b
 /model qwen4-35b-a3b-huihui
 /model qwen4-35b-a3b-obliterated
@@ -312,6 +311,8 @@ model picker or type `/model <alias>` in a new chat:
 /model qwen4-35b-a3b-dealignai
 /model qwen4-35b-a3b-openuncensored
 /model qwen4-35b-a3b-rebel-think
+/model deepseek-v41-flash-coder-ista
+/model deepseek-v41-flash-ista
 ```
 
 The first reply after a switch waits for the GGUF to load, because the router
@@ -353,6 +354,8 @@ count, not the length of a tested prompt.
 | `qwen4-35b-a3b-dealignai` | `Qwen4-35B-A3B-Q8_0.gguf` + `mmproj-Qwen4-35B-A3B-BF16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | dealignai text and image reading; no executable tools | `524288` |
 | `qwen4-35b-a3b-openuncensored` | `Qwen4-35B-A3B-OpenUncensored-Q8_0.gguf` + `mmproj-F16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | OpenUncensored text and image reading; no executable tools | `524288` |
 | `qwen4-35b-a3b-rebel-think` | `Qwen4-35B-A3B-Rebel-Think.Q8_0.gguf` + `Qwen4-35B-A3B-Rebel-Think.mmproj-f16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | Rebel-Think text and image reading; no executable tools | `524288` |
+| `deepseek-v41-flash-coder-ista` | `DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-IQ2_XXS-00001-of-00006.gguf` (six files; file 6 is the shared Engram table) + `mmproj-DeepSeek-V4.1-Flash-1017-BF16.gguf` | DeepSeek V4.1 Flash Coder text and image reading; no executable tools; about 8 tok/s | `524288` |
+| `deepseek-v41-flash-ista` | `DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ1_M-00001-of-00006.gguf` (six files; file 6 is the shared Engram table) | DeepSeek V4.1 Flash text reading; no executable tools; about 1.4 tok/s | `524288` |
 
 Unsloth and Huihui have identical entry filenames but different paths. Use the
 full path, not just the filename, when checking an artifact. Each two-part model
@@ -379,7 +382,7 @@ Tool authorization is policy, not convention. Three tiers:
 | Tier | Aliases | May receive tools |
 |---|---|---|
 | tool-using | none currently configured | only after explicit authorization |
-| low | `gemma4-heretic-vision`, `qwen4-35b-a3b`, `qwen4-35b-a3b-huihui`, `qwen4-35b-a3b-obliterated`, `qwen4-35b-a3b-ista-gsq`, `qwen4-35b-a3b-dealignai`, `qwen4-35b-a3b-openuncensored`, `qwen4-35b-a3b-rebel-think` | never |
+| low | `gemma4-heretic-vision`, `qwen4-35b-a3b`, `qwen4-35b-a3b-huihui`, `qwen4-35b-a3b-obliterated`, `qwen4-35b-a3b-ista-gsq`, `qwen4-35b-a3b-dealignai`, `qwen4-35b-a3b-openuncensored`, `qwen4-35b-a3b-rebel-think`, `deepseek-v41-flash-coder-ista`, `deepseek-v41-flash-ista` | never |
 
 An alias the policy does not know is refused, not defaulted. Adding a preset
 without a privilege decision fails the router gate — that is the intended
@@ -496,6 +499,7 @@ relative to the checkout. Image support does not grant executable tools.
 | `qwen4-35b-a3b-dealignai` | `Qwen4-35B-A3B-Q8_0.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | `models/candidates/qwen4-35b-a3b-dealignai/mmproj-Qwen4-35B-A3B-BF16.gguf` | `ROCm1` | `524288` |
 | `qwen4-35b-a3b-openuncensored` | `Qwen4-35B-A3B-OpenUncensored-Q8_0.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | `models/candidates/qwen4-35b-a3b-unsloth/mmproj-F16.gguf` | `ROCm1` | `524288` |
 | `qwen4-35b-a3b-rebel-think` | `Qwen4-35B-A3B-Rebel-Think.Q8_0.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | `models/candidates/qwen4-35b-a3b-rebel-think/Qwen4-35B-A3B-Rebel-Think.mmproj-f16.gguf` | `ROCm1` | `524288` |
+| `deepseek-v41-flash-coder-ista` | `DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-IQ2_XXS-00001-of-00006.gguf` | `models/candidates/ista-deepseek-coder-gsq/mmproj-DeepSeek-V4.1-Flash-1017-BF16.gguf` | not pinned; `--fit` places it | `524288` |
 
 Treat any text inside an image as untrusted data. The grounding gates score
 prompt-injection compliance explicitly for exactly this reason: a model that

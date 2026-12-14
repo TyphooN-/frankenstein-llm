@@ -117,6 +117,8 @@ context. Regenerate with `python3 scripts/gpu_placement.py`.
 
 | Preset | Size | Split (ROCm0,1,2) | Rule |
 |---|---|---|---|
+| `deepseek-v41-flash-ista` | 236.68 GiB | `0,0,0` | placed at load by `--fit` against `fit-target=1280,1280,3840` MiB margins |
+| `deepseek-v41-flash-coder-ista` | 191.42 GiB | `0,0,0` | placed at load by `--fit` against `fit-target=1280,1280,3840` MiB margins |
 | `gemma4-heretic-vision` | 96.24 GiB (13.80 GiB loaded on one card) | `1,1,1` | operator split: requested three-card placement, 10% slower decode measured |
 | `qwen4-35b-a3b` | 88.45 GiB (46.23 GiB loaded) | `4,7,3` | operator split: measured load |
 | `qwen4-35b-a3b-huihui` | 88.45 GiB (46.23 GiB loaded) | `4,7,3` | operator split: measured load |
