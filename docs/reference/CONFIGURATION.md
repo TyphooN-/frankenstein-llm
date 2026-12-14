@@ -73,76 +73,71 @@ because `--help` never lists them.
 |---|---|---|
 | `ctx-size` | `131072` | overridden per preset where the model or memory requires |
 | `gpu-layers` | `all` | |
-| `flash-attn` | `on` | turned off for the embedding and reranker presets |
+| `flash-attn` | `on` | enabled for every current router alias |
 | `cache-type-k` / `cache-type-v` | `q4_0` | |
 | `parallel` | `1` | one slot; qualification is serialized |
 | `device` | `ROCm0,ROCm1,ROCm2` | |
-| `tensor-split` | `1,1,1` | equal split; the safe default for a preset added without its own evaluation. Almost every preset overrides it — see [GPU execution](GPU-EXECUTION-AND-MODEL-LOADING.md) and ADR 0006 |
+| `tensor-split` | `1,1,1` | equal split; each current preset overrides it — see [GPU execution](GPU-EXECUTION-AND-MODEL-LOADING.md) and ADR 0006 |
 | `jinja` | `1` | use the GGUF's own chat template |
-| `mmap` | `0` | |
+| `load-mode` | `none` | literal configured loading mode; not a claim of equivalence to another flag |
 | `reasoning` | `off` | |
 
-Do not add `split-mode = tensor`: Qwen3.8 MTP backend sampling is incompatible
-with that path.
+The table gives configured token counts, not measured context limits. Qwen4
+presets also set `temp=0.7`, `top-p=0.8`, `top-k=20`, `min-p=0.0`,
+`presence-penalty=1.5` and `repeat-penalty=1.0`.
 
 ### Aliases
 
 | Alias | Model | Overrides | Privilege |
 |---|---|---|---|
-| `ridge` | `models/Qwen3.8-27B-Ridge-3.7bpw.gguf` | `spec-type=draft-mtp`, `spec-draft-n-max=2`, `tensor-split=1,0,1` | tool-using |
-| `heretic` | `models/RVN-Q6_K-multilingual-mtp.gguf` | same MTP pair | tool-using |
-| `obliterated` | `models/Qwen3.8-27B-OBLITERATED-Q6_K.gguf` | MTP pair, `temp=0.2`, `repeat-penalty=1.15` | tool-using |
-| `obliterated-vision` | same GGUF | adds `mmproj=…-mmproj-bf16.gguf`, `mmproj-device=ROCm0`, `ctx-size=32768`, `tensor-split=5,0,4` | tool-using |
-| `fable` | `models/Qwen3.6-27B-Fable-Fus-711-…-Q6_K.gguf` | MTP pair, `ctx-size=65536` | tool-using |
-| `signal` | `models/signal-3.8-27b/AP-Q6_K/Signal-3.8-27B-AP-Q6_K.gguf` | MTP pair, `tensor-split=28,0,23`, `ctx-size=65536`, `temp=0.7`, `top-p=0.95`, `top-k=20`, `min-p=0` | tool-using |
-| `qwopus` | `models/qwopus3.8-27b-flash/Qwopus3.8-27B-Flash-MTP-Q5_K_M.gguf` | MTP pair, `tensor-split=1,0,1`, `ctx-size=65536`, `temp=0.7`, `top-p=0.95`, `top-k=20`, `min-p=0` | tool-using |
-| `nex` | `models/nex-n2.5-mini/Nex-N2.5-mini.i1-Q6_K.gguf` | `tensor-split=1,1,1`, `ctx-size=65536`, `temp=0.7`, `top-p=0.95`, `top-k=20`, `min-p=0` | tool-using |
-| `phr00ty` | `models/Phr00tyMix-v4-32B-imat-Q6_K.gguf` | `ctx-size=65536`, `temp=1.5`, `min-p=0.1`; **no MTP** | tool-using |
-| `qwen3-embedding-8b` | `models/embedding/Qwen3-Embedding-8B-Q6_K.gguf` | `ctx=4096`, `batch/ubatch=4096`, `embedding=1`, `pooling=last`, `embd-normalize=2`, `flash-attn=off`, `cache-type-v=f16`, `tensor-split=1,0,0` | read-only |
-| `qwen3-reranker-8b` | `models/reranker/Qwen3-Reranker-8B-Q6_K.gguf` | `ctx=4096`, `batch/ubatch=1024`, `reranking=1`, `pooling=rank`, `flash-attn=off`, `cache-type-v=f16`, `tensor-split=1,0,0` | read-only |
-| `qwen25-coder-7b-fim` | `models/fim/qwen2.5-coder-7b-q8_0.gguf` | `ctx=32768`, `batch=1024`, `ubatch=512`, `cache-type-k/v=q8_0`, `tensor-split=1,0,0` | read-only |
-| `qwen3-coder-next` | `models/repository-agent/Qwen3-Coder-Next-Q4_K_M/Qwen3-Coder-Next-Q4_K_M-00001-of-00004.gguf` | `ctx=65536`, `tensor-split=5,8,4`, `temp=0.2`, `repeat-penalty=1.05` | tool-using |
 | `gemma4-heretic` | `models/gemma4-heretic/Gemma-4-12B-it-heretic-Q6_K.gguf` | `ctx=32768`, `tensor-split=1,0,0`, `temp=0.7` | low |
-| `gemma4-heretic-vision` | same GGUF | adds `mmproj=mmproj-Gemma-4-12B-it-BF16.gguf`, `mmproj-device=ROCm0`, `ctx=16384`, `tensor-split=1,0,0`, `temp=0.7` | low |
-| `qwen38-coder` | `models/qwen38-flash-next-coder/Qwen3.8-Flash-Next-GSQ-RCO-IQ1_M-00001-of-00002.gguf` | `ctx-size=65536`, `override-tensor=per_layer_token_embd=CPU`, `cache-type-k/v=f16`, `tensor-split=1,1,1`, `temp=1.0`, `top-p=0.95`, `top-k=20`, `min-p=0` | tool-using |
-| `mindmeld-27b` | `models/candidates/mindmeld-27b/Qwen3.8-27B-MindMeld.i1-Q6_K.gguf` | `ctx-size=65536`, `tensor-split=28,0,23`, `spec-type=draft-mtp`, `temp=0.7`, `top-p=0.95`, `top-k=20`, `min-p=0` | low |
-| `cyber-ornith-9b` | `models/candidates/cyber-ornith-9b/Cyber-Ornith-1.5-9B-OBLITERATED.i1-Q6_K.gguf` | `ctx-size=32768`, `tensor-split=1,0,0`, `temp=0.7`, `top-p=0.95`, `top-k=20`, `min-p=0` | low |
-| `swift15-27b` | `models/candidates/swift15-27b/Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_S-mtp.gguf` | `ctx-size=65536`, `tensor-split=1,0,1`, `spec-type=draft-mtp`, `temp=1.0`, `top-p=0.95`, `top-k=20`, `min-p=0` | low |
-| `qwen35-9b-abliterated` | `models/candidates/qwen35-9b-abliterated/Qwen3.5-9B-abliterated-Q4_K_M.gguf` | `ctx-size=32768`, `tensor-split=1,0,0`, `temp=0.7`, `top-p=0.95`, `top-k=20`, `min-p=0` | low |
-| `cyber-frost-38` | `models/candidates/cyber-frost-38/CYBER-FROST-3.8-Q2_K.gguf` | `ctx-size=32768`, `override-tensor=per_layer_token_embd=CPU`, `cache-type-k=f16`, `cache-type-v=f16`, `tensor-split=13,27,10`, `temp=0.7`, `top-p=0.95`, `top-k=20`, `min-p=0` | low |
-| `qwen25-coder-32b-abliterated` | `models/candidates/qwen25-coder-32b-abliterated/Qwen2.5-Coder-32B-abliterated-Q6_K.gguf` | `ctx-size=32768`, `tensor-split=1,1,1`, `temp=0.2`, `repeat-penalty=1.05` | low |
-| `penjing-27b` | `models/candidates/penjing-27b/Penjing-27B-Q6_K.gguf` | `ctx-size=65536`, `tensor-split=28,0,23`, `spec-type=draft-mtp`, `temp=0.7`, `top-p=0.95`, `top-k=20`, `min-p=0` | low |
-| `qwen38-27b-ap` | `models/candidates/qwen38-27b-ap/Qwen3.8-27B-AP-Q4_K_XL.gguf` | `ctx-size=65536`, `tensor-split=1,0,1`, `spec-type=draft-mtp`, `temp=0.7`, `top-p=0.95`, `top-k=20`, `min-p=0` | low |
-| `genesis-27b` | `models/candidates/genesis-mtp-27b/Qwen3.8-27B-Uncensored-Genesis-Q8_K_P.gguf` | `ctx-size=65536`, `tensor-split=1,1,1`, `spec-type=draft-mtp`, `temp=0.7`, `top-p=0.95`, `top-k=20`, `min-p=0` | low |
-| `distill-35b-a3b-abliterated` | `models/candidates/distill-35b-a3b-abliterated/Qwen3.8-35B-A3B-Distill.APEX-I-MiniPlus-V2.1-Abliterated.gguf` | `ctx-size=65536`, `tensor-split=1,0,1`, `temp=0.7`, `top-p=0.95`, `top-k=20`, `min-p=0` | low |
-| `thinkingcap-27b` | `models/candidates/thinkingcap-27b/ThinkingCap-Qwen3.8-27B-Q6_K.gguf` | `ctx-size=65536`, `tensor-split=1,1,1`, `spec-type=draft-mtp`, `temp=0.7`, `top-p=0.95`, `top-k=20`, `min-p=0` | low |
-| `occamy-10` | `models/candidates/occamy-10/Occamy-1.0.APEX-I-MiniPlus-V2.1.gguf` | `ctx-size=65536`, `tensor-split=1,0,1`, `temp=0.7`, `top-p=0.95`, `top-k=20`, `min-p=0` | low |
-| `qwopus-flash-v2-27b` | `models/candidates/qwopus-flash-v2-27b/Qwopus3.8-27B-Flash-V2.i1-Q6_K.gguf` | `ctx-size=65536`, `tensor-split=28,0,23`, `spec-type=draft-mtp`, `temp=0.7`, `top-p=0.95`, `top-k=20`, `min-p=0` | low |
+| `gemma4-heretic-vision` | same GGUF | `mmproj=mmproj-Gemma-4-12B-it-BF16.gguf`, `mmproj-device=ROCm0`, `ctx=262144`, `ubatch-size=512`, `cache-type-k/v=q8_0`, `tensor-split=1,0,0`, `temp=0.7`, `fit=off` | low |
+| `qwen4-35b-a3b` | `models/candidates/qwen4-35b-a3b-unsloth/Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf` | `ctx=524288`, `tensor-split=4,7,3`, `cache-type-k/v=f16`, `mmproj=mmproj-F16.gguf`, `mmproj-device=ROCm1`, `spec-type=draft-dflash`, `model-draft=dflash-Qwen4-35B-A3B-Q8_0.gguf` | low |
+| `qwen4-35b-a3b-huihui` | `models/candidates/qwen4-35b-a3b-huihui/Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf` | `ctx=524288`, `tensor-split=4,7,3`, `cache-type-k/v=f16`, `mmproj=mmproj-F16.gguf`, `mmproj-device=ROCm1`, `spec-type=draft-dflash`, `model-draft=dflash-Qwen4-35B-A3B-Q8_0.gguf` | low |
+| `qwen4-35b-a3b-obliterated` | `models/candidates/qwen4-35b-a3b-obliterated/Qwen4-35B-A3B-OBLITERATED-Q8_0.gguf` | `ctx=524288`, `tensor-split=11,22,9`, `cache-type-k/v=q8_0`, `mmproj=mmproj-F16.gguf`, `mmproj-device=ROCm1` | low |
+| `qwen4-35b-a3b-ista-gsq` | `models/candidates/qwen4-35b-a3b-ista-gsq/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf` | `ctx=524288`, `tensor-split=4,7,3`, `cache-type-k/v=f16`, `mmproj=mmproj-Qwen4-35B-A3B-BF16.gguf`, `mmproj-device=ROCm1`, `spec-type=draft-dflash`, `model-draft=dflash-Qwen4-35B-A3B-Q8_0.gguf` | low |
+| `qwen4-35b-a3b-dealignai` | `models/candidates/qwen4-35b-a3b-dealignai/Qwen4-35B-A3B-Q8_0.gguf` | `ctx=524288`, `tensor-split=11,22,9`, `cache-type-k/v=q8_0`, `mmproj=mmproj-Qwen4-35B-A3B-BF16.gguf`, `mmproj-device=ROCm1`, `spec-type=draft-dflash`, `model-draft=dflash-Qwen4-35B-A3B-Q8_0.gguf`, `fit=off` | low |
+| `qwen4-35b-a3b-openuncensored` | `models/candidates/qwen4-35b-a3b-openuncensored/Qwen4-35B-A3B-OpenUncensored-Q8_0.gguf` | `ctx=524288`, `tensor-split=11,22,9`, `cache-type-k/v=q8_0`, `mmproj=mmproj-F16.gguf`, `mmproj-device=ROCm1`, `spec-type=draft-dflash`, `model-draft=dflash-Qwen4-35B-A3B-Q8_0.gguf`, `fit=off` | low |
+| `qwen4-35b-a3b-rebel-think` | `models/candidates/qwen4-35b-a3b-rebel-think/Qwen4-35B-A3B-Rebel-Think.Q8_0.gguf` | `ctx=524288`, `tensor-split=11,22,9`, `cache-type-k/v=q8_0`, `mmproj=Qwen4-35B-A3B-Rebel-Think.mmproj-f16.gguf`, `mmproj-device=ROCm1`, `spec-type=draft-dflash`, `model-draft=dflash-Qwen4-35B-A3B-Q8_0.gguf`, `fit=off` | low |
+
+For an entry ending in `-00001-of-00002.gguf`, keep the second shard in the
+same directory. Unsloth and Huihui use the same shard filenames but different
+paths. Do not substitute one publisher's files for the other's by name.
+OBLITERATUS uses one Q8_0 file and no draft. All Qwen4 DFlash presets share
+the Q8_0 draft in `models/candidates/qwen4-35b-a3b-unsloth/`. Unsloth, Huihui,
+OBLITERATUS and OpenUncensored use the F16 projector there. ISTA, dealignai and Rebel-Think
+each use the projector in their own model directory.
+
+OpenUncensored is a local Q8_0 conversion from 52 verified inputs. Install it
+separately and verify its size and SHA-256 before routing. In private b13243
+tests, Gemma vision allocated 262144 tokens and OpenUncensored allocated 524288.
+The longest prompts were 305 and 1042 tokens respectively. These tests do not
+establish full-context quality or verify either preset through the router.
+
+Use `python3 scripts/serve-model.py --list --details` to check paths without
+loading a model. `config/qualification-integrity.json` records size and SHA-256
+pins and exclusions. It is not a download queue or a record of passing tests.
 
 ### Display names
 
 `config/model-catalog.json` carries one `source` and one `purpose` per alias.
 `purpose` is the intended use case; `source` is the publisher's release name and
-is **provenance, not identity**. The artifact filename in the table above is the
-identity, and all three strings genuinely differ: the handle is `heretic`, the
-file is `RVN-Q6_K-multilingual-mtp.gguf`, and the publisher's release is
-`Qwen3.8-27B-Heretic-Abliterated-Uncensored`. Every operator-facing listing is
-built by `scripts/model_catalog.py` as
+is **provenance, not identity**. Use the full paths and content hashes to distinguish
+files with identical names. The standard label is built by `scripts/model_catalog.py` as
 `weight-filename(s) (purpose)  [compatibility alias: handle]`, so the
 engineering identity is the primary label and the handle is labelled for what it
 is. Aliases remain valid input everywhere they were valid before. Adding an alias to
 `llama-models.ini` without a catalog entry fails `serve-model.py --list` and its
 test rather than printing an empty use case.
 
-`phr00ty` omits draft-MTP intentionally: its GGUF declares a 131,072-token native
-training context but carries no MTP tensors.
-
-Every `tensor-split` above is computed, not chosen by hand. `scripts/gpu_placement.py`
-sizes each preset from its weight files and its GGUF attention dimensions, applies the
-policy in `config/gpu-placement.json`, and a test compares the result against this
-file. Edit the policy and regenerate rather than editing the INI; a hand edit is what
-the comparison reports. `qwen3-coder-next` is the only preset that requires the V620,
-at 46.77 GiB across four shards.
+The `tensor-split` values above are allocation requests, not residency or fit proof.
+`scripts/gpu_placement.py` can generate proposals using the model dimensions and
+`config/gpu-placement.json`; existing presets also record provisional, hand-sized
+and measured-exception placements. Keep generated proposals, hand-sized exceptions
+and observed runtime overrides distinct in their evidence.
+Before changing placement, revalidate the exact artifacts, context, backend and
+current per-device allocation budget; this documentation correction changes none
+of those presets and does not establish that any requested split fits.
 
 **Adding an alias requires a privilege decision.** `candidate_policy` maps every
 alias to a tier; an alias it does not know returns `None` and is refused tools.
@@ -151,46 +146,13 @@ empty. See [developer guide](DEVELOPER-GUIDE.md#adding-a-router-preset).
 
 ## Chat templates
 
-`config/chat-templates/` holds Jinja chat templates for presets whose weights ship
-a broken one. A preset selects one with `chat-template-file`, which llama-server
-reads in place of the template in the GGUF's `tokenizer.chat_template`.
+No current preset selects `chat-template-file`. `jinja=1` enables rendering;
+it does not grant tool privileges. No external templates are currently pinned.
 
-| File | Extracted from | sha256 | Used by |
-|---|---|---|---|
-| `qwen3.8-27b-tools.jinja` | `models/Qwen3.8-27B-Ridge-3.7bpw.gguf` | `c3cf9e34…7a81041` | `obliterated`, `obliterated-vision` |
-| `qwen2.5-tools.jinja` | `models/fim/qwen2.5-coder-7b-q8_0.gguf` | `cd8e9439…2330527f` | `phr00ty` |
-
-**These are extracted, not authored.** A hand-written chat template is a guess
-about a training format, and a wrong guess degrades a model quietly rather than
-loudly. Each file is copied byte-for-byte out of weights that share the target's
-architecture and special-token ids, so the provenance is checkable from this
-repository alone: `qwen3.8-27b-tools.jinja` is byte-identical to the template
-inside `heretic`'s weights as well as `ridge`'s, and `qwen2.5-tools.jinja` comes
-from `qwen2` weights whose `<|im_start|>`, `<|im_end|>`, `<tool_call>` and
-`</tool_call>` ids all match `phr00ty`'s exactly.
-
-Both replaced templates had no `tools` branch, so llama.cpp discarded the tool
-definitions before prompting and the presets could not emit a native tool call at
-any temperature. `phr00ty`'s was worse than that: 88 characters that rendered
-`messages[0]` and dropped every later turn, which truncated multi-turn serving
-silently. What each one did, and how to recognise the symptom, is in
-[troubleshooting](TROUBLESHOOTING.md#model-answers-but-never-calls-a-tool).
-
-Verify what the router actually loaded rather than assuming the override took:
-
-```bash
-curl -s 'http://127.0.0.1:8080/props?model=obliterated' |
-  python3 -c 'import json,sys; print(json.load(sys.stdin)["chat_template_caps"])'
-```
-
-`supports_tools` must be true for any preset the candidate policy grants tools.
-The router gate now fails a preset that is offered tools while its loaded template
-reports otherwise, so this cannot silently regress into an empty `tool_calls`
-array again.
-
-`scripts/serve-model.py` carries `chat-template-file` through to its own command
-line. It has to: a standalone run that dropped the key would serve a different
-model than the router does, under the same alias.
+If a preset needs an override, pass the same file to standalone serving and
+the router. Check the loaded template and the training format before relying on
+it. For a future tool-using alias the loaded template must report `supports_tools`,
+and the gate must verify a native round trip. See [troubleshooting](TROUBLESHOOTING.md#model-answers-but-never-calls-a-tool).
 
 ## Upstream dependency lock
 
@@ -236,17 +198,8 @@ pass the whole string as one argument that llama-server rejects.
 
 Per-instance choices worth keeping:
 
-- **embeddings** — `--pooling last` because Qwen3-Embedding is a causal LM whose
-  sentence vector is the final-token hidden state; mean/cls silently degrades
-  recall. `UBATCH` must be ≥ the longest single chunk, because a pooled sequence
-  cannot be split across micro-batches.
-- **reranker** — `--pooling rank` needs the classifier head the official
-  converter preserves. A GGUF without it loads fine and returns meaningless
-  scores, which is why the gate checks score *order*.
 - **ocr** — bf16 on a 1B model costs about 2 GiB and avoids quantisation damage
   on dense glyphs; `--temp 0` because OCR is transcription, not generation.
-- **fim** — exactly the artifact `llama-server --fim-qwen-7b-default` resolves
-  to, so the prefix/suffix/middle tokens `/infill` needs are known present.
 
 ## systemd units
 
@@ -257,13 +210,10 @@ Tracked copies of user units. They are **not** installed by cloning; see
 |---|---|---|---|
 | `llama-router.service` | simple, restart on-failure | yes | the router on `:8080` |
 | `llama-sidecar@.service` | simple template, restart on-failure | yes | one sidecar per env file |
-| `llama-ridge.service` | simple | yes | single-model rollback; conflicts with the router |
 | `local-ai-model-downloads.service` | simple, restart on-failure | yes | `download_service.py`: the four download queues, in order |
-| `obliterated-mmproj-download.service` | oneshot | yes | one projector download |
 | `glm53flash-reverify.service` | oneshot | yes | force publisher-hash reverify of GLM shards |
 | `local-ai-qualification.service` | oneshot | yes | the serialized qualification |
 | `local-ai-computer-use-gate.service` | exec | **no** | grounding gate; started explicitly |
-| `local-ai-tts-gate.service` | oneshot | no | TTS→ASR round trip |
 | `local-ai-repo-agent-gate.service` | oneshot | no | repository-agent A/B |
 | `local-ai-media-schema-gate.service` | oneshot | no | live ComfyUI schema discovery |
 
@@ -298,11 +248,8 @@ All loopback-only. Nothing here may be exposed to a LAN or the Internet.
 
 | Port | Service | Started by |
 |---|---|---|
-| 8080 | llama.cpp router (`/v1`, `/models`, `/health`, `/infill`) | `llama-router.service` |
-| 8081 | embeddings sidecar | `llama-sidecar@embeddings.service` |
-| 8082 | reranker sidecar | `llama-sidecar@reranker.service` |
+| 8080 | llama.cpp router (`/v1`, `/models`, `/health`) | `llama-router.service` |
 | 8083 | OCR sidecar | `llama-sidecar@ocr.service` |
-| 8084 | FIM sidecar | `llama-sidecar@fim.service` |
 | 8188 | ComfyUI | a media gate runner, for the duration of the gate |
 
 ## Environment variables
@@ -343,18 +290,6 @@ Service policy: the download service sets 16 workers and a connection budget of
 | `GLM_BINARY` | derived from `GLM_SRC` | direct binary override; the gate refuses to start if absent |
 | `GLM_FORCE_REVERIFY` | unset | set to `1` by `glm53flash-reverify.service` to re-hash all 15 shards |
 
-### Legacy rollback server — `scripts/serve-ridge.sh`
-
-`RIDGE_MODEL`, `LLAMA_HOST`, `LLAMA_PORT`, `LLAMA_CTX`, `SPEC_DRAFT_N_MAX`,
-`LLAMA_SERVER_BIN`, `LLAMA_LOG`. Defaults reproduce the historical Ridge-only
-configuration, including `--tensor-split 1,2,1` — which is the *rollback*
-proportion, not the placement the router preset carries (`1,0,1`).
-
-### Download scripts
-
-`scripts/download-ridge.sh` reads `LLM_MODELS_DIR`, `RIDGE_FILE` and
-`RIDGE_MMPROJ` (`1` to also fetch the projector).
-
 ## Download queue schema
 
 `hermes-hf-artifact-queue/1`.
@@ -365,17 +300,15 @@ proportion, not the placement the router preset carries (`1,0,1`).
   "built_at": "2026-09-03T18:01:01-0400",
   "source_of_truth": ".../local-coverage-foundation/research/hf",
   "policy": { "single_writer": true, "resume": "...", "promotion": "...", ... },
-  "total_bytes": 98653778996,
-  "already_satisfied": [                 // phase four only
-    { "key": "asr-qwen3-1.7b-hf", "repository": "...", "revision": "...",
-      "source_queue": "download-queue.json" }
-  ],
+  "total_bytes": 25941263492,
+  "already_satisfied": [],
+
   "artifacts": [
     {
-      "key": "repository-agent-qwen3-coder-next-q4km",
-      "capability": "repository-agent",
-      "repository": "Qwen/Qwen3-Coder-Next-GGUF",
-      "revision": "b82fb738...",
+      "key": "uncensored-multimodal-gemma4-heretic-q6k",
+      "capability": "uncensored-multimodal",
+      "repository": "SC117/Gemma-4-12B-it-heretic-GGUF",
+      "revision": "efa14611b0b04ab1ab1e38356596ac8d673a619a",
       "files": [
         { "repo_path": "...gguf", "destination": "/abs/path.gguf",
           "size": 12345678, "sha256": "…" }      // sha256 for LFS files only
@@ -389,15 +322,16 @@ proportion, not the placement the router preset carries (`1,0,1`).
 `candidate_policy` looks artifacts up by `key`. `sha256` is optional because
 small config/tokenizer files are size-gated by Hugging Face rather than LFS.
 
-The four queues:
+The four queues list planned downloads, not proof of qualification. The empty
+DeepSeek slot is not part of this service or its totals.
 
 | Queue | Built | Artifacts | Files | `total_bytes` | Capabilities |
 |---|---|---|---|---|---|
-| `download-queue.json` | 2026-09-01 | 8 | 46 | 72,134,030,730 | embeddings, reranking, ocr, asr, tts, music, image, fim |
+| `download-queue.json` | 2026-12-13 | 3 | 6 | 32,796,085,940 | image, music, ocr |
 | `download-queue-phase2.json` | 2026-09-01 | 1 | 18 | 33,184,695,056 | computer-use-grounding |
 | `download-queue-phase3.json` | 2026-09-02 | 4 | 4 | 30,987,169,046 | image-editing |
-| `download-queue-phase4.json` | 2026-09-03 | 5 | 50 | 98,653,778,996 | repository-agent, uncensored-multimodal, computer-use-grounding, multimodal-embeddings, image-generation-editing |
-| **total** | | **18** | **118** | **234,959,673,828** (≈218.8 GiB) | |
+| `download-queue-phase4.json` | 2026-09-03 | 2 | 19 | 25,941,263,492 | image-generation-editing, uncensored-multimodal |
+| **total** | | **10** | **47** | **122,909,213,534** (≈114.5 GiB) | |
 
 ## Download state and stamps
 
@@ -478,7 +412,6 @@ in disposable synthetic environments.
 
 | File | Schema | Purpose |
 |---|---|---|
-| `verification/obliterated-mmproj-manifest.json` | ad hoc | repository, revision, filename, size, SHA-256, local path and verification time for the Qwen3.8 OBLITERATED projector |
 | `verification/glm53flash-local/manifest.tsv` | `sha256<TAB>bytes<TAB>filename` | 15 GLM-5.3-Flash IQ3_XXS shards, 120,994,791,264 bytes total |
 | `verification/local-coverage-foundation/research/hf-lfs-index.tsv` | flat index | every LFS file observed during metadata collection |
 | `verification/computer-use-grounding/fixtures/ground-truth.json` | ad hoc | control rectangles and OCR text, emitted by `make_fixtures.py` from the same `LAYOUT` that drew the pixels |
@@ -575,10 +508,9 @@ that is a dependency hash lock rather than a transient process lock.
 [capability matrix](CAPABILITY-MATRIX.md).
 
 **Serving.** `llama-models.ini` → `llama-router.service` → `:8080` → Hermes,
-gates, RAG. `services/sidecar-*.env` → `llama-sidecar@*.service` → `:8081`–`:8084`
-→ RAG ingest/answer, FIM clients, OCR fallback.
+gates. `services/sidecar-ocr.env` → `llama-sidecar@ocr.service` → OCR on `:8083`.
 
-**Retrieval.** files → `rag_store.ingest_file` → embeddings sidecar →
+**Retrieval (blocked: no embedding or reranking preset).** files → `rag_store.ingest_file` → embeddings sidecar →
 `rag/hermes-rag.sqlite3` (4096-D) → `rag_answer` → reranker sidecar → bounded
 context → router. WeMM's 2048-D multimodal vectors go to a separate database and
 alias; `index_conflicts` refuses a configuration that merges them.

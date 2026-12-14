@@ -12,7 +12,7 @@
 //! `scripts/serve-model.py::command()`: same flag vocabulary, same ordering
 //! (host, port, alias, then keys in the preset's iteration order), same
 //! fail-closed validation, and the same `--flag` / `--flag value` shapes.
-//! Parity is proven by the integration fixtures in `tests/serve_plan.rs`.
+//! Parity is proven by the integration fixtures in `tests/serve_parity.rs`.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
@@ -132,6 +132,18 @@ fn bool_flag(key: &str) -> Option<BoolFlag> {
             on: Some("--reranking"),
             off: None,
         }),
+        "offline" => Some(BoolFlag {
+            on: Some("--offline"),
+            off: None,
+        }),
+        "webui" => Some(BoolFlag {
+            on: None,
+            off: Some("--no-webui"),
+        }),
+        "no-mmproj" => Some(BoolFlag {
+            on: Some("--no-mmproj"),
+            off: None,
+        }),
         _ => None,
     }
 }
@@ -142,6 +154,7 @@ fn is_value_flag(key: &str) -> bool {
     matches!(
         key,
         "model"
+            | "model-draft"
             | "mmproj"
             | "mmproj-device"
             | "ctx-size"
@@ -152,11 +165,13 @@ fn is_value_flag(key: &str) -> bool {
             | "parallel"
             | "device"
             | "tensor-split"
+            | "fit"
             | "reasoning"
             | "spec-type"
             | "spec-draft-n-max"
             | "temp"
             | "repeat-penalty"
+            | "presence-penalty"
             | "min-p"
             | "top-p"
             | "top-k"
@@ -198,10 +213,23 @@ pub fn command(
         return Err(ConfigError::ServingPort.into());
     }
 
+    // This planner has no explicit --server-binary option. Never silently
+    // substitute the checkout binary for a preset requiring an isolated one.
+    match preset.get("require-server-binary") {
+        None | Some("0") => {}
+        Some("1") => anyhow::bail!("this isolated preset requires --server-binary"),
+        Some(_) => anyhow::bail!("require-server-binary must be 0 or 1"),
+    }
+    let args = || {
+        preset
+            .iter()
+            .filter(|(key, _)| *key != "require-server-binary")
+    };
+
     // Collect unknown keys first so the error names them all at once, exactly
     // like the Python reference does with a sorted join.
     let mut unknown: Vec<&str> = Vec::new();
-    for (key, _) in preset.iter() {
+    for (key, _) in args() {
         if bool_flag(key).is_none() && !is_value_flag(key) {
             unknown.push(key);
         }
@@ -213,6 +241,11 @@ pub fn command(
             "unknown preset keys: {}",
             unknown.join(", ")
         ));
+    }
+
+    // Same order as the Python reference: fit is validated before the model.
+    if !matches!(preset.get("fit"), None | Some("on") | Some("off")) {
+        return Err(anyhow::anyhow!("fit must be on or off"));
     }
 
     if preset.model().map(str::trim).unwrap_or("").is_empty() {
@@ -229,7 +262,7 @@ pub fn command(
         alias.to_string(),
     ];
 
-    for (key, value) in preset.iter() {
+    for (key, value) in args() {
         if let Some(flag) = bool_flag(key) {
             if value != "0" && value != "1" {
                 return Err(anyhow::anyhow!("{key} must be 0 or 1"));
@@ -463,6 +496,80 @@ mod tests {
             };
             let cmd = command(Path::new("/bin/llama-server"), "nex", &preset, &serving).unwrap();
             assert_eq!(&cmd[cmd.len() - 2..], &["--chat-template-kwargs", kwargs]);
+        }
+    }
+
+    #[test]
+    fn command_maps_fit_and_rejects_other_values_before_model() {
+        let serving = Serving {
+            host: "127.0.0.1",
+            port: 8080,
+        };
+        let mut preset = Preset::new();
+        preset.set("model", "fixture.gguf");
+        for value in ["on", "off"] {
+            preset.set("fit", value);
+            let cmd = command(Path::new("server"), "fixture", &preset, &serving).expect("plan");
+            assert_eq!(&cmd[7..], ["--model", "fixture.gguf", "--fit", value]);
+        }
+        for value in ["", "1", "auto", "OFF"] {
+            preset.set("fit", value);
+            let err =
+                command(Path::new("server"), "fixture", &preset, &serving).expect_err("refuse");
+            assert_eq!(err.to_string(), "fit must be on or off");
+        }
+        // Python validates fit before requiring a model path.
+        let mut no_model = Preset::new();
+        no_model.set("fit", "auto");
+        let err = command(Path::new("server"), "fixture", &no_model, &serving).expect_err("refuse");
+        assert_eq!(err.to_string(), "fit must be on or off");
+    }
+
+    #[test]
+    fn command_maps_offline_media_flags_and_rejects_implicit_isolated_binary() {
+        let serving = Serving {
+            host: "127.0.0.1",
+            port: 8080,
+        };
+        let mut preset = Preset::new();
+        preset.set("model", "fixture.gguf");
+        preset.set("require-server-binary", "0");
+        for (offline, webui, no_mmproj, suffix) in [
+            ("0", "1", "0", &[][..]),
+            (
+                "1",
+                "0",
+                "1",
+                &["--offline", "--no-webui", "--no-mmproj"][..],
+            ),
+        ] {
+            preset.set("offline", offline);
+            preset.set("webui", webui);
+            preset.set("no-mmproj", no_mmproj);
+            let cmd = command(Path::new("server"), "fixture", &preset, &serving).expect("plan");
+            assert_eq!(&cmd[7..9], ["--model", "fixture.gguf"]);
+            assert_eq!(&cmd[9..], suffix);
+        }
+        for (key, value, expected) in [
+            ("offline", "2", "offline must be 0 or 1"),
+            ("webui", "2", "webui must be 0 or 1"),
+            ("no-mmproj", "2", "no-mmproj must be 0 or 1"),
+            (
+                "require-server-binary",
+                "2",
+                "require-server-binary must be 0 or 1",
+            ),
+            (
+                "require-server-binary",
+                "1",
+                "this isolated preset requires --server-binary",
+            ),
+        ] {
+            preset.set(key, value);
+            let err =
+                command(Path::new("server"), "fixture", &preset, &serving).expect_err("refuse");
+            assert_eq!(err.to_string(), expected);
+            preset.set(key, "0");
         }
     }
 

@@ -8,7 +8,6 @@ from pathlib import Path
 import time
 
 import candidate_policy as policy
-import wemm_remote_code_review as wemm_review
 
 HERE = Path(__file__).resolve().parent
 EVIDENCE = HERE / "evidence"
@@ -19,7 +18,6 @@ def evaluate() -> dict:
     inventory = policy.installed_inventory()
     asr_conflicts = policy.already_satisfied_conflicts()
     index_conflicts = policy.index_conflicts()
-    remote_code = wemm_review.scan()
     policy_problems: list[str] = []
 
     if policy.tool_grant_allowed("gemma4-heretic"):
@@ -28,14 +26,11 @@ def evaluate() -> dict:
         policy_problems.append("abliteration was permitted for the GUI actor")
     if policy.control_allowed("ui-mate-9b", None):
         policy_problems.append("UI-Mate control was permitted without a grounding verdict")
-    if not policy.tool_grant_allowed("qwen3-coder-next"):
-        policy_problems.append("Qwen3-Coder-Next repository-agent tools were not admitted")
 
     problems = (
         list(inventory["problems"])
         + asr_conflicts
         + index_conflicts
-        + list(remote_code["problems"])
         + policy_problems
     )
     return {
@@ -44,7 +39,6 @@ def evaluate() -> dict:
         "inventory": inventory,
         "already_satisfied_conflicts": asr_conflicts,
         "index_conflicts": index_conflicts,
-        "remote_code_review": remote_code,
         "policy_problems": policy_problems,
         "problems": problems,
         "benchmarking_performed": False,

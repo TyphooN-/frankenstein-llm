@@ -24,6 +24,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -47,6 +48,7 @@ def load_supervisor(sandbox: Path):
     module.STATE = sandbox / "qualification-state.json"
     module.LOG = sandbox / "qualification.log"
     module.LOCK = sandbox / "qualification.lock"
+    module.SCRATCH = sandbox / "tmp"
     return module
 
 
@@ -843,33 +845,32 @@ class QualificationPolicyTests(SupervisorTestCase):
         self.assertFalse(state["benchmarking_performed"])
         self.assertFalse(state["benchmark_performed"])
 
-    def test_candidate_policy_precedes_wemm_and_model_loads(self):
+    def test_policy_and_reload_precede_model_loads(self):
         names = [name for name, _command in self.supervisor.STEPS]
-        self.assertEqual("candidate-policy", names[0])
-        self.assertIn("wemm-embeddings", names)
-        self.assertLess(names.index("candidate-policy"), names.index("wemm-embeddings"))
-        self.assertLess(names.index("wemm-embeddings"), names.index("router-models"))
+        self.assertEqual(names, ["candidate-policy", "router-reload-presets", "router-models",
+                                 "computer-use-grounding", "generative-media-functional"])
 
-    def test_dedicated_asr_gate_precedes_tts_roundtrip(self):
-        steps = dict(self.supervisor.STEPS)
-        names = list(steps)
-        self.assertIn("asr", steps)
-        # The interpreter itself is asserted by
-        # test_asr_gate_runs_in_the_venv_that_can_import_its_model; this step
-        # only has to be the dedicated ASR gate, ahead of the round trip.
-        self.assertEqual(str(self.supervisor.ASR_PYTHON), steps["asr"][0])
-        self.assertTrue(steps["asr"][-1].endswith("validators/gate_asr.py"))
-        self.assertLess(names.index("asr"), names.index("tts-asr-roundtrip"))
-
-        ledger_source = (self.supervisor.FOUNDATION / "build_capability_ledger.py")
+    def test_ledger_binds_current_gates_without_retired_capabilities(self):
+        ledger_source = self.supervisor.FOUNDATION / "build_capability_ledger.py"
         spec = importlib.util.spec_from_file_location("capability_ledger_under_test", ledger_source)
         assert spec is not None and spec.loader is not None
         ledger = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(ledger)
-        self.assertEqual((ledger.EVIDENCE / "gate-asr.json",),
-                         ledger.CAPABILITY_EVIDENCE["asr"])
-        self.assertEqual("asr", ledger.EXPECTED_EVIDENCE_GATES[
-            ledger.EVIDENCE / "gate-asr.json"])
+        retired = {"asr", "tts", "tts-asr-roundtrip", "wemm-embeddings", "fim", "code-fim"}
+        self.assertFalse(retired.intersection(ledger.CAPABILITY_EVIDENCE))
+        self.assertFalse(retired.intersection(ledger.EXPECTED_EVIDENCE_GATES.values()))
+        media = ledger.ROOT / "verification/generative-media/evidence/media-functional.json"
+        grounding = ledger.ROOT / "verification/computer-use-grounding/evidence/computer-use-grounding.json"
+        for capability, path, gate in (
+            ("ocr", ledger.EVIDENCE / "gate-ocr.json", "ocr"),
+            ("computer-use-grounding", grounding, "computer-use-grounding"),
+            ("image", media, "generative-media-functional"),
+            ("image-editing", media, "generative-media-functional"),
+            ("music", media, "generative-media-functional"),
+        ):
+            with self.subTest(capability=capability):
+                self.assertEqual((path,), ledger.CAPABILITY_EVIDENCE[capability])
+                self.assertEqual(gate, ledger.EXPECTED_EVIDENCE_GATES[path])
 
     def test_qualification_unit_gives_miopen_a_writable_cache(self):
         """MIOpen must not be pointed at $HOME while ProtectHome is read-only.
@@ -903,18 +904,19 @@ class QualificationPolicyTests(SupervisorTestCase):
                                   "ExecStartPre=/usr/bin/", ""),
                               f"{key} is never created before the qualification runs")
 
-    def test_asr_gate_runs_in_the_venv_that_can_import_its_model(self):
-        """The ASR gate needs venvs/asr, not the TTS one.
-
-        Qwen3-ASR declares model_type qwen3_asr, which only the newer
-        transformers in venvs/asr registers. Running the gate under the TTS venv
-        fails at import, before any GPU work, and reads in the qualification log as an
-        ASR capability failure rather than as the wrong interpreter.
-        """
-        step = dict(self.supervisor.STEPS)["asr"]
-        self.assertEqual(str(self.supervisor.ASR_PYTHON), step[0])
-        self.assertNotEqual(str(self.supervisor.TTS_PYTHON), step[0])
-        self.assertIn("venvs/asr", step[0])
+    def test_current_steps_use_the_expected_interpreters_and_entrypoints(self):
+        steps = dict(self.supervisor.STEPS)
+        root = self.supervisor.ROOT / "verification"
+        self.assertEqual(steps["router-reload-presets"],
+                         ["/usr/bin/systemctl", "--user", "restart", "llama-router.service"])
+        for gate, interpreter, script in (
+            ("candidate-policy", sys.executable, "candidate-qualification/gate_candidate_policy.py"),
+            ("router-models", sys.executable, "router-functional/gate_router_models.py"),
+            ("computer-use-grounding", "/usr/bin/bash", "computer-use-grounding/run_when_idle.sh"),
+            ("generative-media-functional", "/usr/bin/bash", "generative-media/run_functional_serialized.sh"),
+        ):
+            with self.subTest(gate=gate):
+                self.assertEqual(steps[gate], [interpreter, str(root / script)])
 
     def test_tts_roundtrip_spawns_the_asr_venv_not_its_own(self):
         """gate_tts.py runs under the TTS venv and must not reuse it for ASR.

@@ -66,6 +66,9 @@ class QualificationReuseTests(unittest.TestCase):
 
     def test_preset_identity_ignores_unrelated_candidate(self):
         root = Path(self.temp.name)
+        (root / 'config').mkdir(exist_ok=True)
+        (root / 'config/qualification-integrity.json').write_text(
+            '{"schema": 1, "excluded": [], "pins": {}}')
         weights = root / 'weights.gguf'
         weights.write_bytes(b'weights')
         ini = root / 'llama-models.ini'
@@ -139,11 +142,11 @@ class QualificationReuseTests(unittest.TestCase):
         import run_qualification as qualification
         original = qualification.main
         with patch.object(qualification, 'main', return_value=0) as child:
-            self.assertEqual(0, original(['--gate', 'asr', '--stability-runs', '3']))
+            self.assertEqual(0, original(['--gate', 'candidate-policy', '--stability-runs', '3']))
             self.assertEqual(3, child.call_count)
-            self.assertEqual(['--gate', 'asr', '--requalify'], child.call_args.args[0])
+            self.assertEqual(['--gate', 'candidate-policy', '--requalify'], child.call_args.args[0])
         with patch.object(qualification, 'main', return_value=1) as child:
-            self.assertEqual(1, original(['--gate', 'asr', '--stability-runs=3']))
+            self.assertEqual(1, original(['--gate', 'candidate-policy', '--stability-runs=3']))
             child.assert_called_once()
 
     def test_legacy_migration_requires_complete_matching_provenance(self):
@@ -265,6 +268,9 @@ class UnreadableIdentityTests(QualificationReuseTests):
 
     def preset(self, present=True):
         root = Path(self.temp.name)
+        (root / 'config').mkdir(exist_ok=True)
+        (root / 'config/qualification-integrity.json').write_text(
+            '{"schema": 1, "excluded": [], "pins": {}}')
         weights = root / 'weights.gguf'
         if present:
             weights.write_bytes(b'weights')
@@ -545,6 +551,9 @@ class ReceiptProvenanceTests(QualificationReuseTests):
 
     def test_model_key_can_report_its_own_components(self):
         root = Path(self.temp.name)
+        (root / 'config').mkdir(exist_ok=True)
+        (root / 'config/qualification-integrity.json').write_text(
+            '{"schema": 1, "excluded": [], "pins": {}}')
         weights = root / 'weights.gguf'
         weights.write_bytes(b'weights')
         (root / 'llama-models.ini').write_text(f'[a]\nmodel={weights}\n')

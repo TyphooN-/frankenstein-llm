@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "note": "Qualification integrity only; no download or activation. Keep both DeepSeek names excluded until all linked names are restored from the pinned revision and reverified. Pins are [bytes, SHA-256].",
+  "excluded": [
+    "models/candidates/ista-deepseek-gsq/DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf",
+    "models/candidates/ista-deepseek-coder-gsq/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-IQ2_XXS-00006-of-00006.gguf"
+  ],
+  "pins": {
+    "models/candidates/ista-deepseek-coder-gsq/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-IQ2_XXS-00006-of-00006.gguf": [
+      110595290816,
+      "3dac4c54893ad7aa89103c0028500eadc78e74112cef3a2930a97e67dc9fb4f3"
+    ],
+    "models/candidates/ista-deepseek-gsq/DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf": [
+      110595290816,
+      "3dac4c54893ad7aa89103c0028500eadc78e74112cef3a2930a97e67dc9fb4f3"
+    ],
+    "models/candidates/qwen4-35b-a3b-dealignai/Qwen4-35B-A3B-Q8_0.gguf": [
+      59422371200,
+      "d5c26a290dc45333343efe48331bae105460b8e873c8dad03f50842deaef8f51"
+    ],
+    "models/candidates/qwen4-35b-a3b-dealignai/mmproj-Qwen4-35B-A3B-BF16.gguf": [
+      902822208,
+      "3b6819118ca85176938c9ef68422de0018379ba24db240fc05e6c36989742cbe"
+    ],
+    "models/candidates/qwen4-35b-a3b-huihui/Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf": [
+      29186981984,
+      "2d8ede4c8fb87f4b150c2d8fe662b84f00e9b3354b264992b5bbcbbf80472f95"
+    ],
+    "models/candidates/qwen4-35b-a3b-huihui/Qwen4-35B-A3B-UD-Q6_K-00002-of-00002.gguf": [
+      21760487616,
+      "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e"
+    ],
+    "models/candidates/qwen4-35b-a3b-ista-gsq/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf": [
+      16613949728,
+      "4177fa7433d4f4d98a079d2520ae85316151ed883b2a2f2fd1ab05d18c2d73c6"
+    ],
+    "models/candidates/qwen4-35b-a3b-ista-gsq/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00002-of-00002.gguf": [
+      21760487616,
+      "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e"
+    ],
+    "models/candidates/qwen4-35b-a3b-ista-gsq/mmproj-Qwen4-35B-A3B-BF16.gguf": [
+      902822048,
+      "93d26db1c905ea7fe0635cd85ff7622c477b94dc5d6fbe3f9926a14ad123d69a"
+    ],
+    "models/candidates/qwen4-35b-a3b-obliterated/Qwen4-35B-A3B-OBLITERATED-Q8_0.gguf": [
+      59078051040,
+      "00c78cce93bba25a62cfcbe2c9fcedf84ed523c9abe3734ec1030aa52d4ff37f"
+    ],
+    "models/candidates/qwen4-35b-a3b-openuncensored/Qwen4-35B-A3B-OpenUncensored-Q8_0.gguf": [
+      59979715392,
+      "f10dc53bf70b1129c7dba3362c74da26f0f2aade79c23802a13c59dc5215ed5a"
+    ],
+    "models/candidates/qwen4-35b-a3b-rebel-think/Qwen4-35B-A3B-Rebel-Think.Q8_0.gguf": [
+      60329739392,
+      "aa6bad5868a8f7b5b362eb2dcd92d9708997dc2177ba1315af68e0fe799bd3b6"
+    ],
+    "models/candidates/qwen4-35b-a3b-rebel-think/Qwen4-35B-A3B-Rebel-Think.mmproj-f16.gguf": [
+      899283712,
+      "f317c47815f2d1a130fcf7c08a14dd788be6c8e1543c2f68d4e6ba8c49eb5058"
+    ],
+    "models/candidates/qwen4-35b-a3b-unsloth/Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf": [
+      29186981984,
+      "7a514ffeccea084e8e3713aac9b63f0df1d14c39b2aa806b845ae2645d4d550a"
+    ],
+    "models/candidates/qwen4-35b-a3b-unsloth/Qwen4-35B-A3B-UD-Q6_K-00002-of-00002.gguf": [
+      21760487616,
+      "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e"
+    ],
+    "models/candidates/qwen4-35b-a3b-unsloth/dflash-Qwen4-35B-A3B-Q8_0.gguf": [
+      431124544,
+      "641fb7844ce537112ac48b6a73d24dc5069eddb206e8a4f9e2fe21511640546c"
+    ],
+    "models/candidates/qwen4-35b-a3b-unsloth/mmproj-F16.gguf": [
+      899283200,
+      "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6"
+    ],
+    "models/gemma4-heretic/Gemma-4-12B-it-heretic-Q6_K.gguf": [
+      9786020480,
+      "792ebdaa79993baf2030e35dd0a107eb88ade8e7ebccdf7bbe4f63cd4e114354"
+    ],
+    "models/gemma4-heretic/mmproj-Gemma-4-12B-it-BF16.gguf": [
+      175115840,
+      "2e269f906eb15169ee9ce880ea649bd6d42d4964c21f8ede10d0d0efc738bcbb"
+    ]
+  }
+}

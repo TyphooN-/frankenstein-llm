@@ -12,6 +12,9 @@ implementation references start at the [documentation index](../README.md).
 - [0007 — Conditional custom quantization (proposed)](0007-conditional-custom-quantization.md)
 - [0008 — Local Frankenstein LLM artwork and audiovisual showcase (qualification-gated)](0008-local-frankenstein-artwork-and-animation.md)
 - [0009 — Portable host profiles (AMD ROCm and NVIDIA CUDA)](0009-portable-host-profiles.md)
+- [0010 — Replace model families by lineage and capability](0010-model-family-replacement.md)
+- [0011 — Retire Qwen3-derived models](0011-retire-qwen3.md)
+- [0012 — Use Pirate Face for previously identity-gated model downloads](0012-pirate-face-acquisition.md)
 
 A reboot does not itself authorize benchmarks; explicit user authorization is
 required before performance testing. Historical sections retain their original

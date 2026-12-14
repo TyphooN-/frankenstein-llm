@@ -10,7 +10,7 @@
     "selection": "Qwen-Image-2.1 uncensored Q8_0 transformer with its text encoder and VAE, the heretic text encoder, the publisher-recommended turbo LoRA, the linked controlnet patch, and single small video LoRAs/checkpoints"
   },
   "notes": "Operator-authorized 2026-09-29, including qwen-research, minimax-h3 community and creativeml-openrail-m terms accepted for private local use; Kijai/QwenImage_experimental declares no license and is downloaded only because the operator linked its model_patches folder explicitly. MiniMax-H3 and Wan2.1-1.3B base components are not installed; these files are staged, not a working capability. Hand-started.",
-  "total_bytes": 56322153544,
+  "total_bytes": 38787818960,
   "artifacts": [
     {
       "key": "media-qwen-image21-uc-q8",
@@ -63,24 +63,6 @@
           "destination": "/home/typhoon/git/frankenstein-llm/models/comfy/vae/qwen_image_2.1_vae_bf16.safetensors",
           "size": 675509688,
           "sha256": "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9"
-        }
-      ]
-    },
-    {
-      "key": "media-qwen-image21-text-encoder-heretic-bf16",
-      "capability": "candidate-image-generation",
-      "repository": "pottokao/Qwen-Image-2.1-Text-Encoder-Heretic-GGUF",
-      "revision": "23813717f7f9282b372c23c7207468a7a168fa68",
-      "license": "apache-2.0",
-      "gated": false,
-      "intake_batch": "2026-09-29-a",
-      "total_bytes": 17534334584,
-      "files": [
-        {
-          "repo_path": "qwen3vl_8b_bf16_heretic.safetensors",
-          "destination": "/home/typhoon/git/frankenstein-llm/models/comfy/text_encoders/qwen3vl_8b_bf16_heretic.safetensors",
-          "size": 17534334584,
-          "sha256": "b1f17ffe6e043c0e1da49ba75fd537d3ea3074fee83b4c9de377bb54689774b1"
         }
       ]
     },

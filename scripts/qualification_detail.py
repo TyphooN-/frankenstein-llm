@@ -19,7 +19,6 @@ ARTIFACTS = {
     'asr': 'local-coverage-foundation/evidence/gate-asr.json',
     'embeddings': 'local-coverage-foundation/evidence/gate-embeddings.json',
     'reranker': 'local-coverage-foundation/evidence/gate-reranker.json',
-    'fim': 'local-coverage-foundation/evidence/gate-fim.json',
     'wemm-embeddings': 'candidate-qualification/evidence/wemm-functional.json',
     'candidate-policy': 'candidate-qualification/evidence/candidate-policy.json',
 }

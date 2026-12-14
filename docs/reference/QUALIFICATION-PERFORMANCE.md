@@ -24,7 +24,7 @@ the capability ledger. Passive observations never promote a failed qualification
 - Router chat/vision and repository-agent turns: allowlisted runtime `timings`
   retain prompt/decode tok/s, durations and token counts when supplied. Usage
   counts and request wall time yield explicitly labeled end-to-end tok/s.
-- FIM, embeddings and reranking: shared HTTP instrumentation retains exposed
+- Historical embedding and reranking runs: shared HTTP instrumentation retained
   token timings; embedding inputs and ranking documents yield items/sec.
 - Computer-use and ASR: actual generated tensor dimensions exclude the prompt;
   synchronized generation wall time includes prefill and decode, not decode-only.

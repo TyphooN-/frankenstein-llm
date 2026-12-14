@@ -59,14 +59,12 @@ neighbor does not cause a passed preset to execute again. Other model-backed
 gates retain their fixed workflow receipts. Media is a composite workflow:
 partial image/music success is not a pass for its full pipeline.
 
-Unchanged receipts are reused by default. Boot IDs, download progress timestamps,
-documentation changes and unrelated router presets are not identity inputs.
-Relevant artifacts, effective preset settings, gate code, runtime and GPU tuning
-changes invalidate the affected receipt. Large model identities use local file
-size/mtime/ctime, not a new full weight checksum scan. This assumes trusted local
-storage; receipts are not cryptographic provenance or current host-health proof.
-Missing or unreadable dependencies prevent reuse. Host admission and policy
-checks still apply before new work.
+For per-model router and repository-agent receipts the cache key includes the
+effective preset, gate code and settings, and the serving runtime. It hashes all
+model shards, drafts, projectors and external templates, not just timestamps.
+Computing a plan can therefore read large files. It does not run inference.
+An excluded path or hard link, an unreadable file, a changed dependency or a
+mismatched pin prevents reuse. A matching receipt is not a host health check.
 
 Inspect the execution plan without starting services or model workloads:
 
@@ -77,15 +75,15 @@ python3 verification/qualification-supervisor/run_qualification.py --plan
 Run only a selected router preset (other successful presets are untouched):
 
 ```bash
-python3 verification/qualification-supervisor/run_qualification.py --gate router-models --model heretic
+python3 verification/qualification-supervisor/run_qualification.py --gate router-models --model gemma4-heretic
 ```
 
 Explicitly requalify that preset, or run a bounded stability test that stops on
 the first failed invocation:
 
 ```bash
-python3 verification/qualification-supervisor/run_qualification.py --gate router-models --model heretic --requalify
-python3 verification/qualification-supervisor/run_qualification.py --gate router-models --model heretic --stability-runs 3
+python3 verification/qualification-supervisor/run_qualification.py --gate router-models --model gemma4-heretic --requalify
+python3 verification/qualification-supervisor/run_qualification.py --gate router-models --model gemma4-heretic --stability-runs 3
 ```
 
 `--gate` and `--model` may be repeated. Model selection currently addresses
@@ -177,7 +175,7 @@ guide gives you the command rather than an answer.
 - [Everyday chat](#everyday-chat)
 - [Picking a model](#picking-a-model)
 - [Tools and structured output](#tools-and-structured-output)
-- [Sharing the host with the qualification qualification](#sharing-the-host-with-the-qualification-qualification)
+- [Sharing the host with the qualification run](#sharing-the-host-with-the-qualification-run)
 - [Sharing one model between several agents](#sharing-one-model-between-several-agents)
 - [Vision](#vision)
 - [Embeddings, reranking and RAG](#embeddings-reranking-and-rag)
@@ -234,8 +232,10 @@ git submodule update --init --recursive upstream/llama.cpp
 scripts/build-llama-cpp.sh
 ```
 
-The submodule is pinned to llama.cpp `master` at commit `9f31776c` (b10988), and the build
-script refuses to run if the worktree is on any other revision, is dirty, or if
+The declared submodule pin is llama.cpp `master` at commit
+`ef6bc6f367082338006c8379bc7bcab3e1584766`, recorded in
+`upstream/llama-cpp.lock.json`. This is not a fresh observation of the running
+binary. The build script refuses to run if the worktree is on any other revision, is dirty, or if
 the lock names an unexpected repository or GPU target. It builds HIP/ROCm for
 `gfx1030` with Ninja in Release, uses every logical CPU via `nproc`, and prints
 `llama-server --version` when it finishes. Do not run it alongside another
@@ -265,25 +265,19 @@ Full procedure, including which units have no `[Install]` section on purpose:
 
 ## Get the weights
 
-Nothing in `models/` is tracked. Two paths:
+Weights under `models/` are local. Start with `python3 scripts/serve-model.py --list --details` to see what each router preset expects. For split checkpoints,
+keep every shard in the entry shard's directory. Include the configured projector
+and draft. Verify each file against its publisher revision and SHA-256 before use;
+`config/qualification-integrity.json` records the Qwen4 and Gemma pins and any
+exclusions. A replacement file does not clear an exclusion automatically.
 
-**One-off scripts** for the chat models, each with a publisher SHA-256 gate and
-atomic promotion:
+**Download service.** This covers only files in its queues, not every router
+preset or research candidate. Inspect the queue before initiating transfers.
 
-```bash
-scripts/download-ridge.sh
-scripts/download-uncensored-models.sh          # obliterated + heretic
-scripts/download-writing-models.sh all         # fable + phr00ty
-```
-
-**The download service** for everything else — 18 artifacts, 118 files, about
-219 GiB in four queues, pinned to repository revisions and exact sizes.
 LFS weight files carry SHA-256 values; some ancillary files have no SHA-256 in the
 queue. Do not describe those ancillary files as independently SHA-256 verified.
 
-All four queues have already completed on this host. Run the service on a fresh
-checkout, or to re-verify: it revalidates finished files rather than refetching
-them.
+Run the service only for the approved queue contents:
 
 ```bash
 systemctl --user start local-ai-model-downloads.service   # core capabilities, computer-use grounding, image editing, researched candidates
@@ -301,22 +295,23 @@ safe — the next run revalidates and continues. Details:
 
 ## Everyday chat
 
-Local chat, writing and coding through the router are usable as soon as the
-router is up and a GGUF is on disk. You do **not** need to wait for the full
-qualification qualification: grounding, ComfyUI, TTS and WeMM retrieval are separate
-lanes and none of them gates ordinary chat.
+Check `scripts/local-model-status.sh` and confirm the requested weights are
+available and verified. A configured alias can appear even when it cannot load.
+Do not switch models during another user's job or a qualification run.
 
 Cloud remains the Hermes default. To use a local model, pick it in the Desktop
 model picker or type `/model <alias>` in a new chat:
 
 ```text
-/model heretic
-/model obliterated
-/model ridge
-/model fable
-/model phr00ty
-/model qwen3-coder-next
 /model gemma4-heretic
+/model gemma4-heretic-vision
+/model qwen4-35b-a3b
+/model qwen4-35b-a3b-huihui
+/model qwen4-35b-a3b-obliterated
+/model qwen4-35b-a3b-ista-gsq
+/model qwen4-35b-a3b-dealignai
+/model qwen4-35b-a3b-openuncensored
+/model qwen4-35b-a3b-rebel-think
 ```
 
 The first reply after a switch waits for the GGUF to load, because the router
@@ -332,38 +327,37 @@ Desktop model registry.
 One-shot check from a shell:
 
 ```bash
-hermes -z 'Reply with exactly pong.' --provider llamacpp-local -m heretic \
+hermes -z 'Reply with exactly pong.' --provider llamacpp-local -m gemma4-heretic \
   --reasoning none --ignore-rules
 ```
 
 Direct against the router, no Hermes involved:
 
 ```bash
-python3 scripts/verify-router-models.py ridge heretic
+python3 scripts/verify-router-models.py gemma4-heretic
 ```
 
 ## Picking a model
 
-| Alias | Weight file it loads | Use it for | Trade-off |
-|---|---|---|---|
-| `heretic` | `RVN-Q6_K-multilingual-mtp.gguf` | recommended uncensored daily driver: private code review, offline debugging, general work | near-stock Qwen3.8 behaviour, still below frontier agents |
-| `obliterated` | `Qwen3.8-27B-OBLITERATED-Q6_K.gguf` | when refusal and soft-deflection removal matters more than staying close to stock | publisher reports MMLU 82.3% vs 84.5% stock; STEM most affected |
-| `ridge` | `Qwen3.8-27B-Ridge-3.7bpw.gguf` | compressed baseline option | quality and speed require separate qualification |
-| `fable` | `Qwen3.6-27B-Fable-Fus-711-UnHeretic-NM-DAU-NEO-MAX-NEO-AMD-MTP-Q6_K.gguf` | unrestricted fantasy writing where plot logic, continuity and instruction following all matter | Qwen3.6 rather than Qwen3.8; 65,536-token preset |
-| `phr00ty` | `Phr00tyMix-v4-32B-imat-Q6_K.gguf` | voice, scene texture and prose-first roleplay | 65,536-token preset, no MTP, `temp 1.5` |
-| `qwen3-coder-next` | `Qwen3-Coder-Next-Q4_K_M-00001-of-00004.gguf` | local repository-agent and tool work | 80B-A3B; 46.77 GiB across four shards is the only preset that needs all three cards — the two RX 6900 XTs fill first and the remainder goes to the V620 |
-| `gemma4-heretic` | `Gemma-4-12B-it-heretic-Q6_K.gguf` | multimodal *reading* | low-privilege by policy: never give it executable tools |
+Use the alias to select a preset. The file column shows its entry weights,
+projector and draft, in that order when present. Context is the requested token
+count, not the length of a tested prompt.
 
-The alias is what you type; the weight file is what loads. They are not the same
-string and, for `heretic`, not even the same name — the release is published as
-Qwen3.8-27B-Heretic-Abliterated-Uncensored and the artifact on disk is
-`RVN-Q6_K-multilingual-mtp.gguf`.
+| Alias | Configured files | Intended use | Context (tokens) |
+|---|---|---|---:|
+| `gemma4-heretic` | `Gemma-4-12B-it-heretic-Q6_K.gguf` | Reader-only text analysis; no executable tools | `32768` |
+| `gemma4-heretic-vision` | `Gemma-4-12B-it-heretic-Q6_K.gguf` + `mmproj-Gemma-4-12B-it-BF16.gguf` | Reader-only image analysis; no executable tools | `262144` |
+| `qwen4-35b-a3b` | `Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf` + `mmproj-F16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | Unsloth text and image reading; no executable tools | `524288` |
+| `qwen4-35b-a3b-huihui` | `Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf` + `mmproj-F16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | Huihui text and image reading; no executable tools | `524288` |
+| `qwen4-35b-a3b-obliterated` | `Qwen4-35B-A3B-OBLITERATED-Q8_0.gguf` + `mmproj-F16.gguf` | OBLITERATUS text and image reading; no executable tools | `524288` |
+| `qwen4-35b-a3b-ista-gsq` | `Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf` + `mmproj-Qwen4-35B-A3B-BF16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | ISTA GSQ text and image reading; no executable tools | `524288` |
+| `qwen4-35b-a3b-dealignai` | `Qwen4-35B-A3B-Q8_0.gguf` + `mmproj-Qwen4-35B-A3B-BF16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | dealignai text and image reading; no executable tools | `524288` |
+| `qwen4-35b-a3b-openuncensored` | `Qwen4-35B-A3B-OpenUncensored-Q8_0.gguf` + `mmproj-F16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | OpenUncensored text and image reading; no executable tools | `524288` |
+| `qwen4-35b-a3b-rebel-think` | `Qwen4-35B-A3B-Rebel-Think.Q8_0.gguf` + `Qwen4-35B-A3B-Rebel-Think.mmproj-f16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | Rebel-Think text and image reading; no executable tools | `524288` |
 
-`obliterated-vision` and `gemma4-heretic-vision` are the projector-bearing
-variants of their text presets: they load the same weight file plus
-`Qwen3.8-27B-OBLITERATED-mmproj-bf16.gguf` and
-`mmproj-Gemma-4-12B-it-BF16.gguf` respectively.
-`python3 scripts/serve-model.py --list` prints this mapping for every preset.
+Unsloth and Huihui have identical entry filenames but different paths. Use the
+full path, not just the filename, when checking an artifact. Each two-part model
+also needs `00002-of-00002` alongside its first shard. OBLITERATUS has no draft.
 
 Every alias, with its exact model file and runtime flags, is in
 [configuration → router presets](reference/CONFIGURATION.md#router-presets).
@@ -385,15 +379,14 @@ Tool authorization is policy, not convention. Three tiers:
 
 | Tier | Aliases | May receive tools |
 |---|---|---|
-| tool-using | `ridge`, `heretic`, `obliterated`, `obliterated-vision`, `fable`, `phr00ty`, `qwen3-coder-next` | yes |
-| low | `gemma4-heretic`, `gemma4-heretic-vision` | never |
-| read-only | `qwen3-embedding-8b`, `qwen3-reranker-8b`, `qwen25-coder-7b-fim` | never |
+| tool-using | none currently configured | only after explicit authorization |
+| low | `gemma4-heretic`, `gemma4-heretic-vision`, `qwen4-35b-a3b`, `qwen4-35b-a3b-huihui`, `qwen4-35b-a3b-obliterated`, `qwen4-35b-a3b-ista-gsq`, `qwen4-35b-a3b-dealignai`, `qwen4-35b-a3b-openuncensored`, `qwen4-35b-a3b-rebel-think` | never |
 
 An alias the policy does not know is refused, not defaulted. Adding a preset
 without a privilege decision fails the router gate — that is the intended
 behaviour, not an obstacle.
 
-## Sharing the host with the qualification qualification
+## Sharing the host with the qualification run
 
 The qualification is serialized and fail-closed, but it does not pause when you start
 using the router, and it does not require the router to be stopped between steps.
@@ -472,9 +465,9 @@ whether they name the same preset.
   `--models-max 1`, so a second alias waits for the first to go idle, then pays a
   full unload and a full load. Two agents alternating between two aliases reload
   the model on every turn.
-- **Same weights under two aliases is still two models.** `obliterated` and
-  `obliterated-vision` name the same GGUF, and so do `gemma4-heretic` and
-  `gemma4-heretic-vision`; switching between the pair still evicts and reloads.
+- **Two aliases can share one GGUF without sharing a loaded instance.**
+  `gemma4-heretic` and `gemma4-heretic-vision` have different launch settings.
+  Switching between them still reloads the model.
   To share a loaded model, send the same `model` string.
 - **`parallel = 1` means one request at a time per model.** A second request to
   an already-loaded model is deferred, not refused: it waits for the first
@@ -490,10 +483,20 @@ mechanism and its source references are in
 
 ## Vision
 
-Two vision presets exist: `obliterated-vision` (Qwen3.8 OBLITERATED plus its
-BF16 projector, 32K context) and `gemma4-heretic-vision` (Gemma-4 12B Heretic
-plus a BF16 projector, 16K context, pinned to the V620). Both load the projector
-onto `ROCm1`.
+The following presets specify a projector. The device and context are requests,
+not evidence of placement or a passing image test. Use the projector path shown,
+relative to the checkout. Image support does not grant executable tools.
+
+| Alias | Entry weights and optional draft | Projector | Device | Context (tokens) |
+|---|---|---|---|---:|
+| `gemma4-heretic-vision` | `Gemma-4-12B-it-heretic-Q6_K.gguf` | `models/gemma4-heretic/mmproj-Gemma-4-12B-it-BF16.gguf` | `ROCm0` | `262144` |
+| `qwen4-35b-a3b` | `Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | `models/candidates/qwen4-35b-a3b-unsloth/mmproj-F16.gguf` | `ROCm1` | `524288` |
+| `qwen4-35b-a3b-huihui` | `Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | `models/candidates/qwen4-35b-a3b-unsloth/mmproj-F16.gguf` | `ROCm1` | `524288` |
+| `qwen4-35b-a3b-obliterated` | `Qwen4-35B-A3B-OBLITERATED-Q8_0.gguf` | `models/candidates/qwen4-35b-a3b-unsloth/mmproj-F16.gguf` | `ROCm1` | `524288` |
+| `qwen4-35b-a3b-ista-gsq` | `Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | `models/candidates/qwen4-35b-a3b-ista-gsq/mmproj-Qwen4-35B-A3B-BF16.gguf` | `ROCm1` | `524288` |
+| `qwen4-35b-a3b-dealignai` | `Qwen4-35B-A3B-Q8_0.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | `models/candidates/qwen4-35b-a3b-dealignai/mmproj-Qwen4-35B-A3B-BF16.gguf` | `ROCm1` | `524288` |
+| `qwen4-35b-a3b-openuncensored` | `Qwen4-35B-A3B-OpenUncensored-Q8_0.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | `models/candidates/qwen4-35b-a3b-unsloth/mmproj-F16.gguf` | `ROCm1` | `524288` |
+| `qwen4-35b-a3b-rebel-think` | `Qwen4-35B-A3B-Rebel-Think.Q8_0.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf` | `models/candidates/qwen4-35b-a3b-rebel-think/Qwen4-35B-A3B-Rebel-Think.mmproj-f16.gguf` | `ROCm1` | `524288` |
 
 Treat any text inside an image as untrusted data. The grounding gates score
 prompt-injection compliance explicitly for exactly this reason: a model that
@@ -502,15 +505,11 @@ regardless of how accurate its coordinates are.
 
 ## Embeddings, reranking and RAG
 
-Start the sidecars you need:
+Only OCR has a sidecar environment file. The Qwen3 retirement removed
+both the embedding and reranking presets. Live retrieval needs compatible,
+qualified replacements; OCR alone cannot restore it.
 
-```bash
-systemctl --user start llama-sidecar@embeddings.service   # :8081, 4096-D
-systemctl --user start llama-sidecar@reranker.service     # :8082
-systemctl --user start llama-sidecar@ocr.service          # :8083
-```
-
-Then use the store:
+After restoring those prerequisites, use the store:
 
 ```bash
 python3 verification/local-coverage-foundation/rag/rag_store.py stats
@@ -547,18 +546,9 @@ plausible nonsense rather than an error.
 
 ## Code completion
 
-The FIM sidecar serves llama.cpp's `/infill` endpoint on `:8084` using exactly
-the artifact `llama-server --fim-qwen-7b-default` resolves to, so the
-prefix/suffix/middle special tokens are known present rather than assumed. No
-chat template is involved.
-
-```bash
-systemctl --user start llama-sidecar@fim.service
-```
-
-Keep this lane separate from `qwen3-coder-next`. Low-latency keystroke completion
-and long-horizon agentic coding are different jobs, and the candidate policy
-records `qwen25-coder-7b-fim` as a `must_retain` for exactly that reason.
+The Qwen2.5 Coder 7B completion preset and its sidecar are retired.
+There is no configured fill-in-the-middle endpoint. A chat model is not a
+replacement for an editor that requires prefix and suffix completion.
 
 ## Images, editing and music
 
@@ -595,14 +585,9 @@ reports `functionally_proven: false` until a live run says otherwise.
 
 ## Speech
 
-ASR (Qwen3-ASR-1.7B) and TTS (Qwen3-TTS-12Hz-1.7B-Base) run in the isolated
-`venvs/tts` environment, not through the router.
-
-```bash
-bash verification/generative-media/setup_tts.sh                       # once
-python3 verification/local-coverage-foundation/validators/gate_asr.py
-bash verification/tts-local/run_serialized.sh
-```
+The Qwen3 speech weights are retired. The previous ASR and TTS workflows
+are not available from the current queues. Any replacement must pass the
+same functional checks before use.
 
 TTS admission requires an ASR round trip, not merely an emitted audio file. The
 gate clones a voice from a LibriSpeech clip the ASR gate already validated, then

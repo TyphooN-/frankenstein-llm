@@ -1,0 +1,1014 @@
+diff --git a/ggml/src/ggml-cuda/fusion.cu b/ggml/src/ggml-cuda/fusion.cu
+index 1fe1960fbdc68c9d76f7c18c20cb61c0705b2106..d1f3c8575fa5bf47726353e27ddddfe1a7b67436 100644
+--- a/ggml/src/ggml-cuda/fusion.cu
++++ b/ggml/src/ggml-cuda/fusion.cu
+@@ -1260,7 +1260,7 @@ static bool ggml_cuda_can_fuse(const struct ggml_cgraph *                cgraph,
+             return false;
+         }
+ 
+-        return true;
++        return ggml_cuda_ssm_conv_supports_kernel_size(ssm_conv->src[1]->ne[0]);
+     }
+ 
+     if (ops.size() == 3 && ops.begin()[0] == GGML_OP_SSM_CONV && ops.begin()[1] == GGML_OP_ADD
+@@ -1285,7 +1285,7 @@ static bool ggml_cuda_can_fuse(const struct ggml_cgraph *                cgraph,
+             return false;
+         }
+ 
+-        return true;
++        return ggml_cuda_ssm_conv_supports_kernel_size(ssm_conv->src[1]->ne[0]);
+     }
+ 
+     if (ops.size() == 2 && ops.begin()[0] == GGML_OP_UNARY && ops.begin()[1] == GGML_OP_MUL
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+index eeb6d076f7d92dda6aa60681a3d28c1bb372ea22..e4df9d320bfb6ff806cb6d9ece6eca4994f82907 100644
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -4587,7 +4587,7 @@ static bool ggml_backend_cuda_device_supports_op(ggml_backend_dev_t dev, const g
+         }
+         case GGML_OP_SSM_CONV: {
+             // assumes d_inner % threads == 0
+-            return op->src[0]->type == GGML_TYPE_F32 && op->src[1]->type == GGML_TYPE_F32 && op->src[0]->ne[1] % 128 == 0;
++            return op->src[0]->type == GGML_TYPE_F32 && op->src[1]->type == GGML_TYPE_F32 && op->src[0]->ne[1] % 128 == 0 && ggml_cuda_ssm_conv_supports_kernel_size(op->src[1]->ne[0]);
+         }
+         case GGML_OP_CONT:
+             return true;
+diff --git a/ggml/src/ggml-cuda/ssm-conv.cu b/ggml/src/ggml-cuda/ssm-conv.cu
+index 82be6e68468ff8a0c7bf024a5007fb3f565e4d92..73ddcb434080ade32035cf720fadc5641b6ce8ea 100644
+--- a/ggml/src/ggml-cuda/ssm-conv.cu
++++ b/ggml/src/ggml-cuda/ssm-conv.cu
+@@ -2,6 +2,8 @@
+ #include "ssm-conv.cuh"
+ #include "unary.cuh"
+ 
++#include <type_traits>
++
+ template <bool apply_silu, size_t split_d_inner, size_t d_conv>
+ static __global__ void ssm_conv_f32(const float * src0_ptr, const float * src1_ptr,
+                                     const float * bias_ptr,
+@@ -79,6 +81,7 @@ static __global__ void ssm_conv_long_token_f32(const float * __restrict__ src0,
+     const int stride_y = dst_nb1 / sizeof(float);
+ 
+     const int64_t local_n_t = min(split_n_t, n_t - bidz * split_n_t);
++    const int64_t valid_cols = d_conv - 1 + local_n_t;
+     const int     n_cols    = d_conv - 1 + split_n_t;
+ 
+     extern __shared__ float smem[];
+@@ -90,7 +93,7 @@ static __global__ void ssm_conv_long_token_f32(const float * __restrict__ src0,
+ #pragma unroll
+     for (int idx = 0; idx < total_elems; idx += split_d_inner) {
+         if (row < (int)split_d_inner) {
+-            smem[row * n_cols + col] = x_block[row * stride_x + col];
++            smem[row * n_cols + col] = col < valid_cols ? x_block[row * stride_x + col] : 0.0f;
+         }
+ 
+         col += split_d_inner;
+@@ -123,6 +126,25 @@ static __global__ void ssm_conv_long_token_f32(const float * __restrict__ src0,
+     }
+ }
+ 
++template <typename LaunchKernel>
++static bool ssm_conv_dispatch_width(int64_t nc, const LaunchKernel & launch_kernel) {
++    switch (nc) {
++        case 2:  launch_kernel(std::integral_constant<int, 2 >{}); break;
++        case 3:  launch_kernel(std::integral_constant<int, 3 >{}); break;
++        case 4:  launch_kernel(std::integral_constant<int, 4 >{}); break;
++        case 5:  launch_kernel(std::integral_constant<int, 5 >{}); break;
++        case 7:  launch_kernel(std::integral_constant<int, 7 >{}); break;
++        case 9:  launch_kernel(std::integral_constant<int, 9 >{}); break;
++        case 15: launch_kernel(std::integral_constant<int, 15>{}); break;
++        default: return false;
++    }
++    return true;
++}
++
++bool ggml_cuda_ssm_conv_supports_kernel_size(int64_t nc) {
++    return ssm_conv_dispatch_width(nc, [](auto) {});
++}
++
+ // the arithmetic of ssm_conv_f32<true, ...>, column k of [window | x] is read from where it is stored
+ template <size_t split_d_inner, size_t d_conv>
+ static __global__ void ssm_conv_state_f32(const ggml_cuda_ssm_conv_state args, const float * w_ptr, const int src1_nb1,
+@@ -234,15 +256,8 @@ static void ssm_conv_f32_cuda(const float * src0, const float * src1, const floa
+         }
+     };
+ 
+-    switch (nc) {
+-        case 2:  launch_kernel(std::integral_constant<int, 2 >{}); break;
+-        case 3:  launch_kernel(std::integral_constant<int, 3 >{}); break;
+-        case 4:  launch_kernel(std::integral_constant<int, 4 >{}); break;
+-        case 5:  launch_kernel(std::integral_constant<int, 5 >{}); break;
+-        case 7:  launch_kernel(std::integral_constant<int, 7 >{}); break;
+-        case 9:  launch_kernel(std::integral_constant<int, 9 >{}); break;
+-        case 15: launch_kernel(std::integral_constant<int, 15>{}); break;
+-        default: GGML_ABORT("Only support kernel sizes 2, 3, 4, 5, 7, 9, 15 right now.");
++    if (!ssm_conv_dispatch_width(nc, launch_kernel)) {
++        GGML_ABORT("unsupported SSM_CONV kernel size");
+     }
+ }
+ 
+diff --git a/ggml/src/ggml-cuda/ssm-conv.cuh b/ggml/src/ggml-cuda/ssm-conv.cuh
+index 171aaa8871ed90ab70090ff511c55630e55b1fd7..21534fa2c200f8abc521cbff73033abae03e2ab1 100644
+--- a/ggml/src/ggml-cuda/ssm-conv.cuh
++++ b/ggml/src/ggml-cuda/ssm-conv.cuh
+@@ -1,5 +1,7 @@
+ #include "common.cuh"
+ 
++bool ggml_cuda_ssm_conv_supports_kernel_size(int64_t nc);
++
+ void ggml_cuda_op_ssm_conv(ggml_backend_cuda_context & ctx, ggml_tensor * dst, ggml_tensor * bias_add_node = nullptr, ggml_tensor * silu_dst = nullptr);
+ 
+ // ssm_conv + silu on [window | x] without the concat: the d_conv - 1 window columns are read from the recurrent
+diff --git a/src/llama-model-loader.cpp b/src/llama-model-loader.cpp
+index ca75d5830c3c51d3a2145ea0ace9770abb5e698a..cc3849aedfada7546787a08949d2d1fed410210f 100644
+--- a/src/llama-model-loader.cpp
++++ b/src/llama-model-loader.cpp
+@@ -1031,6 +1031,7 @@ static bool weight_buft_supported(const llama_hparams & hparams, ggml_tensor * w
+     ggml_context * ctx = ctx_ptr.get();
+ 
+     ggml_tensor * op_tensor = nullptr;
++    ggml_tensor * weight_cast = nullptr;
+ 
+     switch (op) {
+         case GGML_OP_GET_ROWS:
+@@ -1102,7 +1103,11 @@ static bool weight_buft_supported(const llama_hparams & hparams, ggml_tensor * w
+                 const int64_t n_seq_tokens = 512;
+                 const int64_t n_seqs       = 3;
+                 ggml_tensor * conv_x = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, w->ne[0] - 1 + n_seq_tokens, w->ne[1], n_seqs);
+-                op_tensor = ggml_ssm_conv(ctx, conv_x, w);
++                // Probe the graph actually built for non-F32 convolution kernels.
++                if (w->type != GGML_TYPE_F32) {
++                    weight_cast = ggml_cast(ctx, w, GGML_TYPE_F32);
++                }
++                op_tensor = ggml_ssm_conv(ctx, conv_x, weight_cast ? weight_cast : w);
+             } break;
+         case GGML_OP_SSM_SCAN:
+             {
+@@ -1153,7 +1158,8 @@ static bool weight_buft_supported(const llama_hparams & hparams, ggml_tensor * w
+     // create a temporary dummy buffer for the weight so that supports_op can check the buffer type
+     GGML_ASSERT(w->buffer == nullptr);
+     w->buffer = ggml_backend_buft_alloc_buffer(buft, 0);
+-    bool op_supported = ggml_backend_dev_supports_op(dev, op_tensor);
++    const bool op_supported = (!weight_cast || ggml_backend_dev_supports_op(dev, weight_cast)) &&
++                              ggml_backend_dev_supports_op(dev, op_tensor);
+     ggml_backend_buffer_free(w->buffer);
+     w->buffer = nullptr;
+ 
+diff --git a/src/models/bailingmoe3.cpp b/src/models/bailingmoe3.cpp
+index 112ad927617b82b9c157a1e19f785129fc44e286..c02cae67c6c1605b711d501bc4ca358adcaba4fe 100644
+--- a/src/models/bailingmoe3.cpp
++++ b/src/models/bailingmoe3.cpp
+@@ -188,7 +188,7 @@ ggml_tensor * llama_model_bailingmoe3::graph::build_causal_conv1d(
+     }
+ 
+     ggml_tensor * conv_weight = ggml_reshape_2d(ctx0, conv_w, d_conv, d_inner);
+-    ggml_tensor * out = ggml_ssm_conv(ctx0, conv_x, conv_weight);
++    ggml_tensor * out = build_ssm_conv(ctx0, conv_x, conv_weight);
+     out = ggml_silu(ctx0, out);
+     out = ggml_reshape_2d(ctx0, out, d_inner, n_tokens);
+     return ggml_reshape_4d(ctx0, out, head_dim, n_head, n_seq_tokens, n_seqs);
+diff --git a/src/models/clef.cpp b/src/models/clef.cpp
+index 01d1589dc0692cb4f3b035e82fc50b7933480aee..68cf855a516df8eb9ab4fcf16da2115ef27c53ba 100644
+--- a/src/models/clef.cpp
++++ b/src/models/clef.cpp
+@@ -466,7 +466,7 @@ ggml_tensor * llama_model_clef::graph::build_layer_attn_linear(
+     ggml_tensor * conv_states = ggml_fill(ctx0, ggml_new_tensor_3d(ctx0, GGML_TYPE_F32, conv_kernel_size - 1, conv_channels, n_seqs), 0.0f);
+     ggml_tensor * conv_input  = ggml_concat(ctx0, conv_states, ggml_transpose(ctx0, qkv_mixed), 0);
+ 
+-    ggml_tensor * conv_out = ggml_silu(ctx0, ggml_ssm_conv(ctx0, conv_input, layer.ssm_conv1d));
++    ggml_tensor * conv_out = ggml_silu(ctx0, build_ssm_conv(ctx0, conv_input, layer.ssm_conv1d));
+     cb(conv_out, "conv_output_silu", il);
+ 
+     const int64_t qkv_dim = head_k_dim * num_k_heads * 2 + head_v_dim * num_v_heads;
+diff --git a/src/models/clover-moe.cpp b/src/models/clover-moe.cpp
+index bc1519d652970c17ab83dfc876ad14325e485ab3..2ae5dd3b7eb4f063ad2938516cfe49c0e57fff40 100644
+--- a/src/models/clover-moe.cpp
++++ b/src/models/clover-moe.cpp
+@@ -333,7 +333,7 @@ ggml_tensor * llama_model_clover_moe::graph::build_layer_attn_linear(
+     state = ggml_reshape_4d(ctx0, state, head_v_dim, head_v_dim, num_v_heads, n_seqs);
+     cb(state, "state_predelta", il);
+ 
+-    ggml_tensor * conv_output_proper = ggml_ssm_conv(ctx0, conv_input, conv_kernel);
++    ggml_tensor * conv_output_proper = build_ssm_conv(ctx0, conv_input, conv_kernel);
+     cb(conv_output_proper, "conv_output_raw", il);
+ 
+     ggml_tensor * conv_output_silu = ggml_silu(ctx0, conv_output_proper);
+diff --git a/src/models/delta-net-base.cpp b/src/models/delta-net-base.cpp
+index 4ea6fb757d90f1e78882fd4a2d170dab35d84a8a..2a94f845c66c835405030d92b78798fefb14f20c 100644
+--- a/src/models/delta-net-base.cpp
++++ b/src/models/delta-net-base.cpp
+@@ -117,7 +117,7 @@ ggml_tensor * llm_build_delta_net_base::build_kda_conv1d(
+     }
+ 
+     ggml_tensor * conv_weight = ggml_reshape_2d(ctx0, conv_w, d_conv, d_inner);
+-    ggml_tensor * conv_out    = ggml_ssm_conv(ctx0, conv_x, conv_weight);
++    ggml_tensor * conv_out    = build_ssm_conv(ctx0, conv_x, conv_weight);
+     conv_out = ggml_reshape_2d(ctx0, conv_out, d_inner, n_tokens);
+     conv_out = ggml_silu(ctx0, conv_out);
+ 
+diff --git a/src/models/glm5-next.cpp b/src/models/glm5-next.cpp
+index 1d8c8d7052e58a5e249c6adca93d2d3600ec4ea0..94ae192643362f096394417e94ee7ee3f94a0ad8 100644
+--- a/src/models/glm5-next.cpp
++++ b/src/models/glm5-next.cpp
+@@ -219,7 +219,7 @@ ggml_tensor * llama_model_glm5_next::graph::build_kda_conv1d(
+     }
+ 
+     ggml_tensor * conv_weight = ggml_reshape_2d(ctx0, conv_w, d_conv, d_inner);
+-    ggml_tensor * Xcur = ggml_ssm_conv(ctx0, conv_x, conv_weight);
++    ggml_tensor * Xcur = build_ssm_conv(ctx0, conv_x, conv_weight);
+     Xcur = ggml_reshape_2d(ctx0, Xcur, d_inner, n_tokens);
+     Xcur = ggml_silu(ctx0, Xcur);
+ 
+diff --git a/src/models/inkling2.cpp b/src/models/inkling2.cpp
+index e50004c93eca08db2e1247f85a0a59cac98c23bf..e2796336560c8ffb890a8818aa1d205350778a96 100644
+--- a/src/models/inkling2.cpp
++++ b/src/models/inkling2.cpp
+@@ -232,7 +232,7 @@ ggml_tensor * llama_model_inkling2::graph::convolve(
+ 
+     build_conv_state_store(inp, state, x, n_conv - 1, offset*(n_conv - 1)*ggml_element_size(state));
+ 
+-    ggml_tensor * out = ggml_ssm_conv(ctx0, x, weight);
++    ggml_tensor * out = build_ssm_conv(ctx0, x, weight);
+     out = ggml_reshape_2d(ctx0, out, n_channels, n_tokens);
+ 
+     if (dynamic) {
+diff --git a/src/models/kimi-k31.cpp b/src/models/kimi-k31.cpp
+index a37f37ef0b8ac2414f9c58755a48be40bdfd54b5..c51ecb1831d66694fc60b4afb25a32bbe561dc1d 100644
+--- a/src/models/kimi-k31.cpp
++++ b/src/models/kimi-k31.cpp
+@@ -416,7 +416,7 @@ ggml_tensor * llama_model_kimi_k31::graph::build_kda_conv1d(
+     }
+ 
+     ggml_tensor * conv_weight = ggml_reshape_2d(ctx0, conv_w, d_conv, d_inner);
+-    ggml_tensor * Xcur = ggml_ssm_conv(ctx0, conv_x, conv_weight);
++    ggml_tensor * Xcur = build_ssm_conv(ctx0, conv_x, conv_weight);
+     Xcur = ggml_reshape_2d(ctx0, Xcur, d_inner, n_tokens);
+     Xcur = ggml_silu(ctx0, Xcur);
+ 
+diff --git a/src/models/kimi-linear.cpp b/src/models/kimi-linear.cpp
+index 81b147152c7e2d59f8557e7ff424d03eafd48256..babdb5ae2c57e1caa23f68589a58d27dbec8b325 100644
+--- a/src/models/kimi-linear.cpp
++++ b/src/models/kimi-linear.cpp
+@@ -220,7 +220,7 @@ static ggml_tensor * causal_conv1d(ggml_cgraph * gf, ggml_context * ctx0, ggml_t
+ 
+     // Apply conv1d
+     // ggml_ssm_conv output: {d_inner, n_seq_tokens, n_seqs}
+-    ggml_tensor * Xcur = ggml_ssm_conv(ctx0, conv_x, conv_weight);
++    ggml_tensor * Xcur = build_ssm_conv(ctx0, conv_x, conv_weight);
+     // Reshape to 2D for bias add: {d_inner, n_tokens}
+     Xcur = ggml_reshape_2d(ctx0, Xcur, d_inner, n_tokens);
+     Xcur = ggml_silu(ctx0, Xcur);
+diff --git a/src/models/lfm-base.cpp b/src/models/lfm-base.cpp
+index 03bf1c063ede1f0795e06d087fada6e204024077..bcd6bf7cfcd83d3673580b1062539e9700a754f7 100644
+--- a/src/models/lfm-base.cpp
++++ b/src/models/lfm-base.cpp
+@@ -54,7 +54,7 @@ ggml_tensor * llm_build_lfm_base::build_lfm_shortconv(const llama_memory_recurre
+     build_conv_state_store(inp_recr, conv_state, bx, d_conv, 0);
+ 
+     auto * conv_kernel = model.layers[il].shortconv.conv;
+-    auto * conv_out    = ggml_ssm_conv(ctx0, bx, conv_kernel);
++    auto * conv_out    = build_ssm_conv(ctx0, bx, conv_kernel);
+     cb(conv_out, "model.layers.{}.conv.conv", il);
+ 
+     auto * y = ggml_mul(ctx0, c, conv_out);
+@@ -82,7 +82,7 @@ ggml_tensor * llm_build_lfm_base::build_lfm_shortconv(ggml_tensor * cur,
+     auto * bx = ggml_cont(ctx0, ggml_transpose(ctx0, ggml_mul(ctx0, b, x)));
+     bx = ggml_pad_ext(ctx0, bx, d_conv, 0, 0, 0, 0, 0, 0, 0);
+ 
+-    auto * conv_out = ggml_ssm_conv(ctx0, bx, model.layers[il].shortconv.conv);
++    auto * conv_out = build_ssm_conv(ctx0, bx, model.layers[il].shortconv.conv);
+     cb(conv_out, "model.layers.{}.conv.conv", il);
+ 
+     auto * y = ggml_mul(ctx0, c, ggml_reshape_2d(ctx0, conv_out, chunk_size, n_tokens));
+diff --git a/src/models/mamba-base.cpp b/src/models/mamba-base.cpp
+index 11ec79c76a0df5bcf588f08770b88dae1b2b3d7c..86ccbd21b1dcc40b78bf520fe6d8fae00892fb22 100644
+--- a/src/models/mamba-base.cpp
++++ b/src/models/mamba-base.cpp
+@@ -73,7 +73,7 @@ ggml_tensor * llm_build_mamba_base::build_mamba_layer(llm_graph_input_rs * inp,
+         // then permute away the ne[0] dimension,
+         // and then you're left with the resulting x tensor.
+         // For simultaneous sequences, all sequences need to have the same length.
+-        x = ggml_ssm_conv(ctx0, conv_x, layer.ssm_conv1d);
++        x = build_ssm_conv(ctx0, conv_x, layer.ssm_conv1d);
+ 
+         // bias
+         x = ggml_add(ctx0, x, layer.ssm_conv1d_b);
+@@ -215,7 +215,7 @@ ggml_tensor * llm_build_mamba_base::build_mamba2_layer(llm_graph_input_rs * inp,
+         // then permute away the ne[0] dimension,
+         // and then you're left with the resulting x tensor.
+         // For simultaneous sequences, all sequences need to have the same length.
+-        xBC = ggml_ssm_conv(ctx0, conv_x, model.layers[il].ssm_conv1d);
++        xBC = build_ssm_conv(ctx0, conv_x, model.layers[il].ssm_conv1d);
+ 
+         // bias
+         xBC = ggml_add(ctx0, xBC, model.layers[il].ssm_conv1d_b);
+diff --git a/src/models/models.h b/src/models/models.h
+index 0fa8c2fe9957f0319fa8993343f35c19d05c13bc..acaf69094caacfbcd03905832864ead12af35274 100644
+--- a/src/models/models.h
++++ b/src/models/models.h
+@@ -17,6 +17,15 @@ static inline ggml_tensor * build_gdn_l2_norm(ggml_context * ctx, ggml_tensor *
+     return ggml_scale(ctx, ggml_rms_norm(ctx, x, eps/n), 1.0f/sqrtf(n));
+ }
+ 
++// ssm_conv reads an F32 kernel on every backend, but the model file may store it as F16/BF16
++static inline ggml_tensor * build_ssm_conv(ggml_context * ctx, ggml_tensor * conv_x, ggml_tensor * conv_w) {
++    if (conv_w->type != GGML_TYPE_F32) {
++        conv_w = ggml_cast(ctx, conv_w, GGML_TYPE_F32);
++    }
++
++    return ggml_ssm_conv(ctx, conv_x, conv_w);
++}
++
+ //
+ // base classes
+ //
+diff --git a/src/models/plamo2.cpp b/src/models/plamo2.cpp
+index c04d0fab3add18144706868780a52c9cd8a8e2e4..c74fb32a3611aab8659a04111f60eec0daee744f 100644
+--- a/src/models/plamo2.cpp
++++ b/src/models/plamo2.cpp
+@@ -320,7 +320,7 @@ ggml_tensor * llama_model_plamo2::graph::build_plamo2_mamba_layer(llm_graph_inpu
+                                                                 ggml_element_size(conv_states_all))));
+ 
+         // 1D convolution
+-        x = ggml_ssm_conv(ctx0, conv_x, model.layers[il].ssm_conv1d);
++        x = build_ssm_conv(ctx0, conv_x, model.layers[il].ssm_conv1d);
+         cb(x, "mamba_conv1d", il);
+ 
+         x = ggml_silu(ctx0, x);
+diff --git a/src/models/qwen35.cpp b/src/models/qwen35.cpp
+index c01e9fca1adabc3258354cffdfe3a935c9652d44..750c309e25e62dc1fb4da4e7296ef0ac12e2f598 100644
+--- a/src/models/qwen35.cpp
++++ b/src/models/qwen35.cpp
+@@ -433,7 +433,7 @@ ggml_tensor * llama_model_qwen35::graph::build_layer_attn_linear(
+     state = ggml_reshape_4d(ctx0, state, head_v_dim, head_v_dim, num_v_heads, n_seqs);
+     cb(state, "state_predelta", il);
+ 
+-    ggml_tensor * conv_output_proper = ggml_ssm_conv(ctx0, conv_input, conv_kernel);
++    ggml_tensor * conv_output_proper = build_ssm_conv(ctx0, conv_input, conv_kernel);
+     cb(conv_output_proper, "conv_output_raw", il);
+ 
+     ggml_tensor * conv_output_silu = ggml_silu(ctx0, conv_output_proper);
+diff --git a/src/models/qwen35moe.cpp b/src/models/qwen35moe.cpp
+index 86fbc7ee2e6193047653d80ffb1a33485adef9db..066edb6e16334e4b109a0aabf2276be9eb0ba96e 100644
+--- a/src/models/qwen35moe.cpp
++++ b/src/models/qwen35moe.cpp
+@@ -406,7 +406,7 @@ ggml_tensor * llama_model_qwen35moe::graph::build_layer_attn_linear(
+     state = ggml_reshape_4d(ctx0, state, head_v_dim, head_v_dim, num_v_heads, n_seqs);
+     cb(state, "state_predelta", il);
+ 
+-    ggml_tensor * conv_output_proper = ggml_ssm_conv(ctx0, conv_input, conv_kernel);
++    ggml_tensor * conv_output_proper = build_ssm_conv(ctx0, conv_input, conv_kernel);
+     cb(conv_output_proper, "conv_output_raw", il);
+ 
+     ggml_tensor * conv_output_silu = ggml_silu(ctx0, conv_output_proper);
+diff --git a/src/models/qwen3next.cpp b/src/models/qwen3next.cpp
+index 2c093cd09ff3c33e869924e166dea37bf521063f..6cb1bfb74207dea86d9a589d19e85d9931fb1907 100644
+--- a/src/models/qwen3next.cpp
++++ b/src/models/qwen3next.cpp
+@@ -455,7 +455,7 @@ ggml_tensor * llama_model_qwen3next::graph::build_layer_attn_linear(
+     state = ggml_reshape_4d(ctx0, state, head_v_dim, head_v_dim, num_v_heads, n_seqs);
+     cb(state, "state_predelta", il);
+ 
+-    ggml_tensor * conv_output_proper = ggml_ssm_conv(ctx0, conv_input, conv_kernel);
++    ggml_tensor * conv_output_proper = build_ssm_conv(ctx0, conv_input, conv_kernel);
+     cb(conv_output_proper, "conv_output_raw", il);
+ 
+     ggml_tensor * conv_output_silu = ggml_silu(ctx0, conv_output_proper);
+diff --git a/src/models/qwen4exp.cpp b/src/models/qwen4exp.cpp
+index 29950e3ae7bd54c6a16f44547bfdf9ba15f8907b..5a9f28f207b1bcc56377dab8dad15185447ad3a2 100644
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -1281,7 +1281,7 @@ ggml_tensor * llama_model_qwen4exp::graph::build_layer_attn_linear(
+     state = ggml_reshape_4d(ctx0, state, head_v_dim, head_v_dim, num_v_heads, n_seqs);
+     cb(state, "state_predelta", il);
+ 
+-    ggml_tensor * conv_output_proper = ggml_ssm_conv(ctx0, conv_input, conv_kernel);
++    ggml_tensor * conv_output_proper = build_ssm_conv(ctx0, conv_input, conv_kernel);
+     cb(conv_output_proper, "conv_output_raw", il);
+ 
+     ggml_tensor * conv_output_silu = ggml_silu(ctx0, conv_output_proper);
+diff --git a/src/models/zaya1.cpp b/src/models/zaya1.cpp
+index dd9082d0edf81b1b82e768a4fac1fd6d6d2309f9..168fc697a0de768bbdd53529da4d5ef70a0dfff7 100644
+--- a/src/models/zaya1.cpp
++++ b/src/models/zaya1.cpp
+@@ -200,7 +200,7 @@ ggml_tensor * llama_model_zaya1::graph::build_cca_block(const llama_model & mode
+     }
+ 
+     // depthwise conv, then grouped conv
+-    ggml_tensor * qk_conv = ggml_ssm_conv(ctx0, qk, layer.ssm_conv1d); // {n_qk, n_seq_tokens + 1, n_seqs}
++    ggml_tensor * qk_conv = build_ssm_conv(ctx0, qk, layer.ssm_conv1d); // {n_qk, n_seq_tokens + 1, n_seqs}
+     qk_conv = ggml_add(ctx0, qk_conv, layer.ssm_conv1d_b);
+     qk_conv = zaya1_conv_grouped(ctx0, qk_conv, z.cca_conv_grp, z.cca_conv_grp_b); // {n_qk, n_seq_tokens, n_seqs}
+     qk_conv = ggml_reshape_2d(ctx0, qk_conv, n_qk, n_tokens);
+diff --git a/src/models/zonos3.cpp b/src/models/zonos3.cpp
+index dd0a88f321c1f08280fc7e6c77b006ed3e007b93..2f8d1937790b5c15b4b4bfd04d7254c31388dbfa 100644
+--- a/src/models/zonos3.cpp
++++ b/src/models/zonos3.cpp
+@@ -275,7 +275,7 @@ ggml_tensor * llama_model_zonos3::graph::build_layer_gdn(
+     ggml_tensor * state = build_rs(inp, ssm_states_all, hparams.n_embd_s(), n_seqs);
+     state = ggml_reshape_4d(ctx0, state, head_v_dim, head_v_dim, num_v_heads, n_seqs);
+ 
+-    ggml_tensor * conv_out = ggml_silu(ctx0, ggml_ssm_conv(ctx0, conv_input, conv_kernel));
++    ggml_tensor * conv_out = ggml_silu(ctx0, build_ssm_conv(ctx0, conv_input, conv_kernel));
+     cb(conv_out, "conv_output_silu", il);
+ 
+     const int64_t qkv_dim = head_k_dim * num_k_heads * 2 + head_v_dim * num_v_heads;
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 034a53b8780411b0e01c228016ef257ea52d9e67..1a1886977c5d46071b81cdd71b85716dc8d890db 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -230,6 +230,13 @@ if (NOT WIN32 OR NOT BUILD_SHARED_LIBS)
+ endif()
+ 
+ llama_build(test-llama-archs.cpp)
++
++llama_test(
++    test-llama-archs
++    NAME test-conv-kernel-types
++    LABEL main
++    ARGS --conv-kernel-types
++)
+ if (GGML_CPU AND (NOT WIN32 OR NOT BUILD_SHARED_LIBS))
+     llama_build(test-fp8.cpp)
+     set(FP8_MODEL_DIR "${CMAKE_CURRENT_BINARY_DIR}/test-models-fp8")
+diff --git a/tests/test-backend-ops.cpp b/tests/test-backend-ops.cpp
+index c3a09a872f75dde57cee7c79ffe621fae9d9965b..8f5d38d8ac2f00b628fa8331ad264762c1197bc3 100644
+--- a/tests/test-backend-ops.cpp
++++ b/tests/test-backend-ops.cpp
+@@ -14399,6 +14399,17 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
+     }
+ 
+ 
++    // Exercise both ends of a partial final 32-token tile, with multiple sequences.
++    for (int64_t d_conv : {2, 3, 4, 5, 7, 9, 15}) {
++        for (int64_t n_t : {33, 63}) {
++            const std::array<int64_t, 4> ne_a = {d_conv - 1 + n_t, 128, 2, 1};
++            const std::array<int64_t, 4> ne_b = {d_conv, 128, 1, 1};
++            test_cases.emplace_back(new test_ssm_conv(GGML_TYPE_F32, ne_a, ne_b));
++            test_cases.emplace_back(new test_ssm_conv_bias_silu(GGML_TYPE_F32, ne_a, ne_b, false));
++            test_cases.emplace_back(new test_ssm_conv_bias_silu(GGML_TYPE_F32, ne_a, ne_b, true));
++        }
++    }
++
+     test_cases.emplace_back(new test_ssm_scan(GGML_TYPE_F32, 16, 1, 1024, 1, 32, 4)); // Mamba-1
+     test_cases.emplace_back(new test_ssm_scan(GGML_TYPE_F32, 64, 64, 112, 2, 32, 4)); // Zamba2 (real hparams: d_inner=7168, dt_rank=112, n_group=2 -> head_dim=7168/112=64)
+     test_cases.emplace_back(new test_ssm_scan(GGML_TYPE_F32, 64, 64, 112, 2, 1, 1)); // Zamba2 decode (single-token, matches real per-token decode workload)
+diff --git a/tests/test-backend-sched.cpp b/tests/test-backend-sched.cpp
+index daed94e5c3a802a3d582fcb1666ca2be8a0c261f..3f946172c2f1b1c9946fd3ff8fbea710cfdefce0 100644
+--- a/tests/test-backend-sched.cpp
++++ b/tests/test-backend-sched.cpp
+@@ -1386,6 +1386,104 @@ static test_result test_y_shaped_graph(const std::vector<ggml_backend_t> & backe
+     return ok;
+ }
+ 
++static test_result test_ssm_conv_placement(ggml_backend_t gpu, ggml_backend_t cpu, ggml_type type, int64_t d_conv,
++        bool expect_gpu) {
++    constexpr int64_t d_inner = 128;
++    constexpr int64_t n_t = 33;
++    constexpr int64_t n_s = 2;
++    constexpr size_t graph_size = 16;
++    const int64_t n_x = n_t + d_conv - 1;
++
++    ggml_context_ptr ctx_inputs(ggml_init({2 * ggml_tensor_overhead(), nullptr, true}));
++    ggml_tensor * x = ggml_new_tensor_3d(ctx_inputs.get(), GGML_TYPE_F32, n_x, d_inner, n_s);
++    ggml_tensor * w = ggml_new_tensor_2d(ctx_inputs.get(), type, d_conv, d_inner);
++    ggml_backend_buffer_ptr inputs(ggml_backend_alloc_ctx_tensors(ctx_inputs.get(), gpu));
++    if (!inputs) {
++        return fail("failed to allocate GPU inputs");
++    }
++
++    std::vector<float> x_data(ggml_nelements(x));
++    std::vector<float> w_data(ggml_nelements(w));
++    for (size_t i = 0; i < x_data.size(); ++i) {
++        x_data[i] = static_cast<float>(i % 37) - 18.0f;
++    }
++    for (size_t i = 0; i < w_data.size(); ++i) {
++        w_data[i] = static_cast<float>(i % 5 + 1);
++    }
++    ggml_backend_tensor_set(x, x_data.data(), 0, ggml_nbytes(x));
++    if (type == GGML_TYPE_F16) {
++        std::vector<ggml_fp16_t> data(w_data.size());
++        ggml_fp32_to_fp16_row(w_data.data(), data.data(), ggml_nelements(w));
++        ggml_backend_tensor_set(w, data.data(), 0, ggml_nbytes(w));
++    } else {
++        GGML_ASSERT(type == GGML_TYPE_BF16);
++        std::vector<ggml_bf16_t> data(w_data.size());
++        ggml_fp32_to_bf16_row(w_data.data(), data.data(), ggml_nelements(w));
++        ggml_backend_tensor_set(w, data.data(), 0, ggml_nbytes(w));
++    }
++
++    ggml_context_ptr ctx(ggml_init({(graph_size + 8) * ggml_tensor_overhead() +
++                                  ggml_graph_overhead_custom(graph_size, false), nullptr, true}));
++    ggml_tensor * cast = ggml_cast(ctx.get(), w, GGML_TYPE_F32);
++    ggml_tensor * out = ggml_ssm_conv(ctx.get(), x, cast);
++    if (ggml_backend_supports_op(gpu, out) != expect_gpu) {
++        return fail("GPU support did not match the expected SSM_CONV width admission");
++    }
++
++    ggml_cgraph * gf = ggml_new_graph_custom(ctx.get(), graph_size, false);
++    ggml_build_forward_expand(gf, out);
++    auto sched = create_test_scheduler({gpu, cpu}, graph_size, false);
++    // Leave both operations unpinned so the scheduler has to place the cast and the convolution.
++    if (!ggml_backend_sched_alloc_graph(sched.get(), gf)) {
++        return fail("failed to allocate the SSM_CONV graph");
++    }
++    const ggml_backend_t expected_backend = expect_gpu ? gpu : cpu;
++    if (ggml_backend_sched_get_tensor_backend(sched.get(), cast) != gpu) {
++        return fail("the convolution weight cast did not land on the GPU");
++    }
++    if (ggml_backend_sched_get_tensor_backend(sched.get(), out) != expected_backend) {
++        return fail("SSM_CONV did not land on %s", ggml_backend_name(expected_backend));
++    }
++    if (ggml_backend_sched_graph_compute(sched.get(), gf) != GGML_STATUS_SUCCESS) {
++        return fail("failed to compute the SSM_CONV graph");
++    }
++
++    std::vector<float> result(ggml_nelements(out));
++    ggml_backend_tensor_get(out, result.data(), 0, ggml_nbytes(out));
++    // The integer weights survive either 16-bit cast exactly; the F32 dot products are exact.
++    for (int64_t seq = 0; seq < n_s; ++seq) {
++        for (int64_t t = 0; t < n_t; ++t) {
++            for (int64_t c = 0; c < d_inner; ++c) {
++                float expected = 0.0f;
++                for (int64_t tap = 0; tap < d_conv; ++tap) {
++                    expected += x_data[(seq * d_inner + c) * n_x + t + tap] * w_data[c * d_conv + tap];
++                }
++                const int64_t i = (seq * n_t + t) * d_inner + c;
++                if (result[i] != expected) {
++                    return fail("SSM_CONV[%" PRId64 "] = %f, expected %f", i, result[i], expected);
++                }
++            }
++        }
++    }
++    return TEST_OK;
++}
++
++static bool is_ssm_conv_backend(ggml_backend_dev_t dev) {
++    const char * reg = ggml_backend_reg_name(ggml_backend_dev_backend_reg(dev));
++    return strcmp(reg, "CUDA") == 0 || strcmp(reg, "ROCm") == 0;
++}
++
++static void test_ssm_conv_widths(ggml_backend_t gpu, ggml_backend_t cpu) {
++    const char * gpu_name = ggml_backend_name(gpu);
++    for (ggml_type type : {GGML_TYPE_F16, GGML_TYPE_BF16}) {
++        for (int64_t d_conv : {4, 6}) {
++            case_begin("ssm_conv_placement %s type=%s width=%" PRId64 " cast=%s conv=%s",
++                       gpu_name, ggml_type_name(type), d_conv, gpu_name, ggml_backend_name(d_conv == 4 ? gpu : cpu));
++            case_end(test_ssm_conv_placement(gpu, cpu, type, d_conv, d_conv == 4));
++        }
++    }
++}
++
+ static const char * dev_type_name(enum ggml_backend_dev_type type) {
+     switch (type) {
+         case GGML_BACKEND_DEVICE_TYPE_CPU:   return "CPU";
+@@ -1443,15 +1541,33 @@ static bool initialize_backends(std::vector<ggml_backend_ptr> & backends) {
+ 
+ 
+ int main(int argc, char ** argv) {
++    if (argc == 3 && strcmp(argv[1], "--ssm-conv") == 0) {
++        ggml_backend_load_all();
++        ggml_backend_dev_t dev = ggml_backend_dev_by_name(argv[2]);
++        if (!dev || !is_ssm_conv_backend(dev)) {
++            fprintf(stderr, "expected a CUDA or ROCm backend: %s\n", argv[2]);
++            return 1;
++        }
++        ggml_backend_ptr gpu(ggml_backend_dev_init(dev, nullptr));
++        ggml_backend_ptr cpu(ggml_backend_init_by_type(GGML_BACKEND_DEVICE_TYPE_CPU, nullptr));
++        if (!gpu || !cpu) {
++            fprintf(stderr, "failed to initialize the selected device or CPU backend\n");
++            return 1;
++        }
++        print_log = true;
++        test_ssm_conv_widths(gpu.get(), cpu.get());
++        return n_test > 0 && n_ok == n_test ? 0 : 1;
++    }
++
+     for (int i = 1; i < argc; i++) {
+         if (strcmp(argv[i], "-v") == 0 || strcmp(argv[i], "--verbose") == 0) {
+             print_log = true;
+         } else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
+-            printf("Usage: %s [-v|--verbose]\n", argv[0]);
++            printf("Usage: %s [-v|--verbose]\n       %s --ssm-conv <backend>\n", argv[0], argv[0]);
+             return 0;
+         } else {
+             fprintf(stderr, "unknown argument: %s\n", argv[i]);
+-            fprintf(stderr, "Usage: %s [-v|--verbose]\n", argv[0]);
++            fprintf(stderr, "Usage: %s [-v|--verbose]\n       %s --ssm-conv <backend>\n", argv[0], argv[0]);
+             return 1;
+         }
+     }
+@@ -1479,6 +1595,10 @@ int main(int argc, char ** argv) {
+         ggml_backend_t backend      = backend_ptrs[b_id];
+         const char *   name_backend = ggml_backend_name(backend);
+ 
++        if (is_ssm_conv_backend(ggml_backend_get_device(backend))) {
++            test_ssm_conv_widths(backend, cpu);
++        }
++
+         for (bool use_device_host_buft : { false, true }) {
+             // without a host buffer type this case is a duplicate of the pageable one
+             if (use_device_host_buft && ggml_backend_dev_host_buffer_type(ggml_backend_get_device(backend)) == nullptr) {
+diff --git a/tests/test-llama-archs.cpp b/tests/test-llama-archs.cpp
+index 3a7d089d0fd548595b23bcd594e16b7f056a2ad3..58393e472816be183c232052b64401bd105ffabb 100644
+--- a/tests/test-llama-archs.cpp
++++ b/tests/test-llama-archs.cpp
+@@ -1,5 +1,6 @@
+ #include "common.h"
+ #include "log.h"
++#include "ggml-alloc.h"
+ #include "ggml-backend.h"
+ #include "ggml.h"
+ #include "gguf.h"
+@@ -25,6 +26,21 @@
+ #include <utility>
+ #include <vector>
+ 
++#ifndef _WIN32
++#include <cerrno>
++#include <chrono>
++#include <csignal>
++#include <cstdlib>
++#include <spawn.h>
++#include <sys/resource.h>
++#include <sys/wait.h>
++#include <thread>
++#include <unistd.h>
++#ifdef __APPLE__
++#include <crt_externs.h>
++#endif
++#endif // _WIN32
++
+ static bool arch_matches(const std::string & filter, llm_arch arch) {
+     if (filter.empty()) {
+         return true;
+@@ -174,11 +190,68 @@ static void set_tensor_data(struct ggml_tensor * tensor, void * userdata) {
+             tmp16[i] = ggml_fp32_to_fp16(tmp[i]);
+         }
+         ggml_backend_tensor_set(tensor, tmp16.data(), 0, ggml_nbytes(tensor));
++    } else if (tensor->type == GGML_TYPE_BF16) {
++        std::vector<ggml_bf16_t> tmp16(tmp.size());
++        for (size_t i = 0; i < tmp.size(); i++) {
++            tmp16[i] = ggml_fp32_to_bf16(tmp[i]);
++        }
++        ggml_backend_tensor_set(tensor, tmp16.data(), 0, ggml_nbytes(tensor));
+     } else {
+         GGML_ABORT("fatal error");
+     }
+ }
+ 
++// GGUF convolution names, without linking the internal LLM_TN implementation
++static const char * conv_kernel_names[] = {
++    "blk.%d.ssm_conv1d.weight",
++    "blk.%d.ssm_conv1d_q.weight",
++    "blk.%d.ssm_conv1d_k.weight",
++    "blk.%d.ssm_conv1d_v.weight",
++    "blk.%d.shortconv.conv.weight",
++    "blk.%d.ple_conv1d.weight",
++    "blk.%d.attn_k_conv.weight",
++    "blk.%d.attn_v_conv.weight",
++    "blk.%d.attn_post_conv.weight",
++    "blk.%d.ffn_post_conv.weight",
++};
++
++static bool is_conv_kernel(const char * name) {
++    for (const char * pattern : conv_kernel_names) {
++        for (int il = 0; il < 64; il++) {
++            char expected[GGML_MAX_NAME];
++            snprintf(expected, sizeof(expected), pattern, il);
++            if (strcmp(expected, name) == 0) {
++                return true;
++            }
++        }
++    }
++    return false;
++}
++
++struct rounded_conv_data {
++    size_t    seed;
++    ggml_type kernel_type;
++    float     stdev;
++    int       n_conv = 0;
++};
++
++// F32 kernel with the values of a kernel_type kernel: the reference for a graph that casts the kernel to F32
++static void set_tensor_data_rounded_conv(struct ggml_tensor * tensor, void * userdata) {
++    rounded_conv_data * ud = (rounded_conv_data *) userdata;
++    tensor_data_params params = {ud->seed, ud->stdev, false};
++    if (tensor->type != GGML_TYPE_F32 || !is_conv_kernel(tensor->name)) {
++        set_tensor_data(tensor, &params);
++        return;
++    }
++    ud->n_conv++;
++    std::vector<float> tmp(ggml_nelements(tensor));
++    fill_normal(tmp, tensor->name, params);
++    for (float & x : tmp) {
++        x = ud->kernel_type == GGML_TYPE_F16 ? ggml_fp16_to_fp32(ggml_fp32_to_fp16(x)) : ggml_bf16_to_fp32(ggml_fp32_to_bf16(x));
++    }
++    ggml_backend_tensor_set(tensor, tmp.data(), 0, ggml_nbytes(tensor));
++}
++
+ static void usage(char ** argv) {
+     LOG("Usage: %s [options]\n\n", argv[0]);
+     LOG("Options:\n");
+@@ -196,6 +269,7 @@ static void usage(char ** argv) {
+     LOG("  %s -a qwen35moe\n", argv[0]);
+     LOG("  %s -a deepseek4 -o tests/test-models/\n", argv[0]);
+     LOG("  %s -a cohere2moe -v 5\n", argv[0]);
++    LOG("  --conv-kernel-types      Compare F16/BF16 convolution weights against rounded F32\n");
+ }
+ 
+ static std::vector<llama_token> get_tokens(const uint32_t n_tokens, const uint32_t n_vocab, const size_t seed){
+@@ -970,7 +1044,8 @@ static llama_model_ptr get_model(
+         struct gguf_context * gguf_ctx, FILE * file, const size_t seed, const float stdev,
+         const std::vector<ggml_backend_dev_t> & devs,
+         const llama_split_mode split_mode = LLAMA_SPLIT_MODE_LAYER,
+-        const llama_model_tensor_buft_override * tensor_buft_overrides = nullptr, bool pos_invariant = false) {
++        const llama_model_tensor_buft_override * tensor_buft_overrides = nullptr, bool pos_invariant = false,
++        llama_model_set_tensor_data_t set_data = nullptr, void * set_data_ud = nullptr) {
+     GGML_ASSERT((gguf_ctx == nullptr) != (file == nullptr));
+     llama_model_params model_params = llama_model_default_params();
+     model_params.progress_callback = silent_model_load_progress;
+@@ -981,8 +1056,12 @@ static llama_model_ptr get_model(
+     model_params.tensor_buft_overrides = tensor_buft_overrides;
+ 
+     tensor_data_params tensor_params = { seed, stdev, pos_invariant };
++    if (set_data == nullptr) {
++        set_data = set_tensor_data;
++        set_data_ud = &tensor_params;
++    }
+     llama_model_ptr model(gguf_ctx != nullptr ?
+-        llama_model_init_from_user(gguf_ctx, set_tensor_data, &tensor_params, model_params) :
++        llama_model_init_from_user(gguf_ctx, set_data, set_data_ud, model_params) :
+         llama_model_load_from_file_ptr(file, model_params));
+     if (!model) {
+         throw std::runtime_error("failed to create llama model");
+@@ -994,8 +1073,9 @@ static std::pair<llama_model_ptr, llama_context_ptr> get_model_and_ctx(
+         struct gguf_context * gguf_ctx, FILE * file, const size_t seed, const float stdev,
+         const std::vector<ggml_backend_dev_t> & devs,
+         const llama_split_mode split_mode = LLAMA_SPLIT_MODE_LAYER, bool encode = false,
+-        const llama_model_tensor_buft_override * tensor_buft_overrides = nullptr, const size_t moe_cache_size = 0) {
+-    llama_model_ptr model = get_model(gguf_ctx, file, seed, stdev, devs, split_mode, tensor_buft_overrides);
++        const llama_model_tensor_buft_override * tensor_buft_overrides = nullptr, const size_t moe_cache_size = 0,
++        llama_model_set_tensor_data_t set_data = nullptr, void * set_data_ud = nullptr) {
++    llama_model_ptr model = get_model(gguf_ctx, file, seed, stdev, devs, split_mode, tensor_buft_overrides, false, set_data, set_data_ud);
+ 
+     llama_context_params ctx_params = llama_context_default_params();
+     ctx_params.n_ctx = 0;
+@@ -2047,7 +2127,229 @@ static bool add_rpc_devices(const std::string & endpoints) {
+     return true;
+ }
+ 
++#ifndef _WIN32
++// Run before common_init in a fresh process, not a fork inheriting the logger's locks.
++static int ssm_conv_unconverted_kernel() {
++    const struct rlimit no_core = {0, 0};
++    if (setrlimit(RLIMIT_CORE, &no_core) != 0) {
++        return 2;
++    }
++    setenv("GGML_NO_BACKTRACE", "1", 1);
++    ggml_backend_load_all();
++    ggml_backend_dev_t dev = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
++    if (dev == nullptr) {
++        return 2;
++    }
++    ggml_backend_t backend = ggml_backend_dev_init(dev, nullptr);
++    if (backend == nullptr) {
++        return 2;
++    }
++    ggml_init_params params = {
++        /*.mem_size   =*/ ggml_tensor_overhead()*8 + ggml_graph_overhead(),
++        /*.mem_buffer =*/ nullptr,
++        /*.no_alloc   =*/ true,
++    };
++    ggml_context * ctx = ggml_init(params);
++    if (ctx == nullptr) {
++        return 2;
++    }
++    const int64_t d_conv = 4, d_inner = 128, n_t = 8, n_s = 2;
++    ggml_tensor * x = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, d_conv - 1 + n_t, d_inner, n_s);
++    ggml_tensor * w = ggml_new_tensor_2d(ctx, GGML_TYPE_F16, d_conv, d_inner);
++    ggml_cgraph * gf = ggml_new_graph(ctx);
++    ggml_build_forward_expand(gf, ggml_ssm_conv(ctx, x, w));
++    ggml_backend_buffer_t buf = ggml_backend_alloc_ctx_tensors(ctx, backend);
++    if (buf == nullptr) {
++        return 2;
++    }
++    ggml_backend_buffer_clear(buf, 0);
++    const ggml_status status = ggml_backend_graph_compute(backend, gf);
++    ggml_backend_buffer_free(buf);
++    ggml_free(ctx);
++    ggml_backend_free(backend);
++    return status == GGML_STATUS_SUCCESS ? 0 : 2; // zero means the invalid kernel was accepted
++}
++
++static bool ssm_conv_rejects_unconverted_kernel(const char * program) {
++    fflush(stdout);
++    fflush(stderr);
++    char * args[] = {const_cast<char *>(program), const_cast<char *>("--ssm-conv-unconverted-kernel"), nullptr};
++#ifdef __APPLE__
++    char ** child_env = *_NSGetEnviron();
++#else
++    extern char ** environ;
++    char ** child_env = environ;
++#endif
++    pid_t pid;
++    const int error = posix_spawnp(&pid, program, nullptr, nullptr, args, child_env);
++    if (error != 0) {
++        fprintf(stderr, "%s: posix_spawnp failed: %s\n", __func__, strerror(error));
++        return false;
++    }
++    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
++    int status = 0;
++    for (;;) {
++        const pid_t waited = waitpid(pid, &status, WNOHANG);
++        if (waited == pid) {
++            return WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT;
++        }
++        if (waited < 0 && errno != EINTR) {
++            return false;
++        }
++        if (std::chrono::steady_clock::now() >= deadline) {
++            kill(pid, SIGKILL);
++            while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
++            fprintf(stderr, "%s: child timed out\n", __func__);
++            return false;
++        }
++        std::this_thread::sleep_for(std::chrono::milliseconds(10));
++    }
++}
++#endif // _WIN32
++
++// a model with F16/BF16 conv kernels must give the logits of the same model with the kernel values stored as F32
++static int test_conv_kernel_types(const std::string & arch_filter, const size_t seed, const float stdev,
++        const int verbosity, const char * program, const char * target_backend) {
++    const auto selected = target_backend == nullptr ? nullptr : ggml_backend_dev_by_name(target_backend);
++    if (target_backend != nullptr && selected == nullptr) {
++        return 1;
++    }
++    const bool require_device = selected != nullptr && ggml_backend_dev_type(selected) != GGML_BACKEND_DEVICE_TYPE_CPU;
++
++    bool all_ok = true;
++#ifndef _WIN32
++    const bool rejected = ssm_conv_rejects_unconverted_kernel(program);
++    printf("ssm_conv with an unconverted F16 kernel: %s\n", rejected ? "aborts (OK)" : "FAIL: accepted");
++    all_ok = all_ok && rejected;
++#else
++    (void) program;
++#endif // _WIN32
++
++    struct user_data_t {
++        struct {
++            ggml_log_callback callback;
++            void * user_data;
++        } log_old;
++
++        int verbosity;
++
++        user_data_t(int verbosity) : verbosity(verbosity) {
++            llama_log_get(&log_old.callback, &log_old.user_data);
++        }
++    };
++    user_data_t ud(verbosity);
++
++    llama_log_set([](ggml_log_level level, const char * text, void * user_data) {
++        const user_data_t * ud = (const user_data_t *) user_data;
++        int verbosity = common_log_get_verbosity(level);
++        if (verbosity <= ud->verbosity) {
++            ud->log_old.callback(level, text, ud->log_old.user_data);
++        }
++    }, &ud);
++
++    const std::vector<llama_token> tokens = get_tokens(128, 128, seed);
++
++    int n_tested = 0;
++    int n_tested_on_device = 0;
++    for (const llm_arch & arch : llama_arch_all()) {
++        if (arch == LLM_ARCH_UNKNOWN) {
++            continue;
++        }
++        if (!arch_matches(arch_filter, arch)) {
++            continue;
++        }
++        if (arch == LLM_ARCH_GEMMA4 || arch == LLM_ARCH_GEMMA4_ASSISTANT) {
++            continue; // FIXME: ISWA KV cache initialization needs more fixture params
++        }
++        if (arch == LLM_ARCH_EAGLE3 || arch == LLM_ARCH_DFLASH) {
++            continue;
++        }
++        if (!arch_supported(arch)) {
++            continue;
++        }
++        const bool encode = arch == LLM_ARCH_T5 || arch == LLM_ARCH_DREAM || arch == LLM_ARCH_LLADA || arch == LLM_ARCH_LLADA_MOE || arch == LLM_ARCH_RND1;
++        for (bool moe : {false, true}) {
++            if (moe && !moe_implemented(arch)) {
++                continue;
++            }
++            if (!moe && moe_mandatory(arch)) {
++                continue;
++            }
++            for (const ggml_type kernel_type : {GGML_TYPE_F16, GGML_TYPE_BF16}) {
++                gguf_context_ptr gguf_ref = get_gguf_ctx(arch, moe);
++                gguf_context_ptr gguf_typed = get_gguf_ctx(arch, moe);
++                if (arch == LLM_ARCH_BAILINGMOE3) {
++                    GGML_ASSERT(gguf_remove_key(gguf_ref.get(), "bailingmoe3.kda.safe_gate") >= 0);
++                    GGML_ASSERT(gguf_remove_key(gguf_typed.get(), "bailingmoe3.kda.safe_gate") >= 0);
++                }
++                const int64_t key_n_layer = gguf_find_key(gguf_typed.get(), llama_arch_kv_name(arch, LLM_KV_BLOCK_COUNT).c_str());
++                GGML_ASSERT(key_n_layer >= 0);
++                const uint32_t n_layer = gguf_get_val_u32(gguf_typed.get(), key_n_layer);
++                for (const char * pattern : conv_kernel_names) {
++                    for (uint32_t il = 0; il < n_layer; il++) {
++                        ggml_tensor t;
++                        memset(&t, 0, sizeof(ggml_tensor));
++                        t.type = kernel_type;
++                        ggml_format_name(&t, pattern, (int) il);
++                        gguf_add_tensor(gguf_typed.get(), &t);
++                    }
++                }
++
++                rounded_conv_data rd = { seed, kernel_type, stdev };
++                tensor_data_params params_typed = {seed, stdev, false};
++                auto ref   = get_model_and_ctx(gguf_ref.get(),   nullptr, seed, stdev, {}, LLAMA_SPLIT_MODE_LAYER, encode, nullptr, 0, set_tensor_data_rounded_conv, &rd);
++                auto typed = get_model_and_ctx(gguf_typed.get(), nullptr, seed, stdev, {}, LLAMA_SPLIT_MODE_LAYER, encode, nullptr, 0, set_tensor_data, &params_typed);
++                if (rd.n_conv == 0) {
++                    continue; // this graph takes none of the kernels
++                }
++                n_tested++;
++
++                const std::vector<float> logits_ref   = get_logits(ref.first.get(),   ref.second.get(),   tokens, encode);
++                const std::vector<float> logits_typed = get_logits(typed.first.get(), typed.second.get(), tokens, encode);
++                const bool same = logits_ref == logits_typed;
++                all_ok = all_ok && same;
++                printf("%s (%s) %s kernels on CPU: %s (NMSE %.2e)\n", llama_arch_name(arch), moe ? "MoE" : "dense",
++                    ggml_type_name(kernel_type), same ? "identical to F32 (OK)" : "FAIL", nmse(logits_ref, logits_typed));
++
++                for (size_t i = 0; i < ggml_backend_dev_count(); i++) {
++                    ggml_backend_dev_t dev = ggml_backend_dev_get(i);
++                    const auto type = ggml_backend_dev_type(dev);
++                    if (type != GGML_BACKEND_DEVICE_TYPE_GPU && type != GGML_BACKEND_DEVICE_TYPE_IGPU) {
++                        continue;
++                    }
++                    if (target_backend != nullptr && strcmp(target_backend, ggml_backend_dev_name(dev)) != 0) {
++                        continue;
++                    }
++                    tensor_data_params params_dev = {seed, stdev, false};
++                    auto on_dev = get_model_and_ctx(gguf_typed.get(), nullptr, seed, stdev, {dev}, LLAMA_SPLIT_MODE_LAYER, encode, nullptr, 0, set_tensor_data, &params_dev);
++                    const double nmse_dev = nmse(logits_ref, get_logits(on_dev.first.get(), on_dev.second.get(), tokens, encode));
++                    ++n_tested_on_device;
++                    all_ok = all_ok && nmse_dev <= 1e-4;
++                    printf("%s (%s) %s kernels on %s: %s (NMSE %.2e vs. CPU)\n", llama_arch_name(arch), moe ? "MoE" : "dense",
++                        ggml_type_name(kernel_type), ggml_backend_dev_description(dev), nmse_dev <= 1e-4 ? "OK" : "FAIL", nmse_dev);
++                }
++            }
++        }
++    }
++    llama_log_set(ud.log_old.callback, ud.log_old.user_data);
++
++    if (n_tested == 0) {
++        printf("no architecture took a typed convolution kernel\n");
++        all_ok = false;
++    }
++    if (require_device && n_tested_on_device == 0) {
++        printf("no typed convolution comparison ran on %s\n", target_backend);
++        all_ok = false;
++    }
++    return all_ok ? 0 : 1;
++}
++
+ int main(int argc, char ** argv) {
++#ifndef _WIN32
++    if (argc >= 2 && strcmp(argv[1], "--ssm-conv-unconverted-kernel") == 0) {
++        return ssm_conv_unconverted_kernel();
++    }
++#endif
+     // init the logger at max verbosity. filter with a custom callback respecting the user-configure verbosity
+     common_log_set_verbosity_thold(LOG_LEVEL_DEBUG);
+     common_init();
+@@ -2061,6 +2363,7 @@ int main(int argc, char ** argv) {
+     std::string out;
+     const char * target_backend = nullptr;
+     bool kv_shift = false;
++    bool conv_kernel_types = false;
+ 
+     int verbosity = LOG_LEVEL_ERROR;
+ 
+@@ -2108,6 +2411,8 @@ int main(int argc, char ** argv) {
+                 usage(argv);
+                 return 1;
+             }
++        } else if (strcmp(argv[i], "--conv-kernel-types") == 0) {
++            conv_kernel_types = true;
+         } else if (strcmp(argv[i], "-o") == 0 || strcmp(argv[i], "--out") == 0) {
+             if (i + 1 < argc) {
+                 out = argv[++i];
+@@ -2161,6 +2466,9 @@ int main(int argc, char ** argv) {
+         if (kv_shift) {
+             return test_kv_shift(arch_filter, seed, stdev, verbosity);
+         }
++        if (conv_kernel_types) {
++            return test_conv_kernel_types(arch_filter, seed, stdev, verbosity, argv[0], target_backend);
++        }
+         return test_backends(arch_filter, seed, stdev, verbosity, target_backend);
+     } catch (const std::exception & err) {
+         fprintf(stderr, "encountered runtime error: %s\n", err.what());

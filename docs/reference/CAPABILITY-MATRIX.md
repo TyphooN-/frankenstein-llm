@@ -71,25 +71,22 @@ capability reads `downloaded` or `researched`. That is correct, not a bug.
 before evidence is even considered. `Decided by` is the artifact the ledger reads
 — absent means no verdict.
 
+The current queues contain no editor completion, embeddings (including
+multimodal), reranking, ASR, TTS or repository-agent artifacts. Historical
+results for those capabilities do not qualify a replacement.
+
 | Capability | Queue artifact(s) | Served by | Decided by |
 |---|---|---|---|
-| `embeddings` | `embedding-qwen3-8b-q6k` | sidecar `:8081`, preset `qwen3-embedding-8b` | `evidence/gate-embeddings.json` |
-| `reranking` | `reranker-qwen3-8b-source` | sidecar `:8082`, preset `qwen3-reranker-8b` | `evidence/gate-reranker.json` |
 | `ocr` | `ocr-hunyuanocr-bf16` | sidecar `:8083` (alias `hunyuan-ocr`) | `evidence/gate-ocr.json` |
-| `fim` | `fim-qwen2.5-coder-7b-q8` | sidecar `:8084`, preset `qwen25-coder-7b-fim` | `evidence/gate-fim.json` |
-| `asr` | `asr-qwen3-1.7b-hf` | `venvs/asr` Transformers | `evidence/gate-asr.json` |
-| `tts` | `tts-qwen3-12hz-1.7b-base` | `venvs/tts` Transformers | `tts-local/evidence/gate-tts.json` |
 | `image` | `image-z-image-turbo-bf16` | ComfyUI `:8188` | `generative-media/evidence/media-functional.json` |
 | `music` | `music-acestep-1.5-turbo-aio` | ComfyUI `:8188` | same artifact |
 | `image-editing` | 4 phase-three Qwen-Image-Edit artifacts | ComfyUI `:8188` | same artifact |
 | `image-generation-editing` | `image-edit-flux2-klein-4b` | ComfyUI `:8188` | **nothing declared** — see below |
-| `computer-use-grounding` | `computer-use-ui-tars-1.5-7b`, `computer-use-ui-mate-9b` | `venvs/computer-use` Transformers | `computer-use-grounding/evidence/computer-use-grounding.json` |
-| `multimodal-embeddings` | `multimodal-embedding-wemm-2b` | `venvs/candidates` Transformers | `candidate-qualification/evidence/wemm-functional.json` |
-| `repository-agent` | `repository-agent-qwen3-coder-next-q4km` | router presets `heretic`, `qwen3-coder-next` | `repository-agent/evidence/gate-repo-agent-{heretic,qwen3-coder-next}.json` (both) |
+| `computer-use-grounding` | `computer-use-ui-tars-1.5-7b` | `venvs/computer-use` Transformers | `computer-use-grounding/evidence/computer-use-grounding.json` |
 | `uncensored-multimodal` | `uncensored-multimodal-gemma4-heretic-q6k` | presets `gemma4-heretic`, `gemma4-heretic-vision` | **nothing declared** — see below |
 | `rag` | none | store + sidecars + router | `gate-rag-structural.json`, `gate-rag-behavioural.json`, `gate-rag-live.json` (all three) |
 | `native-tool-use` | none | router presets | `evidence/gate-native-tool-use.json` |
-| `vision-grounding` | none | preset `obliterated-vision` | `evidence/gate-vision-grounding.json` |
+| `vision-grounding` | none | vision-capable router preset (historically `obliterated-vision`) | `evidence/gate-vision-grounding.json` |
 
 Two capabilities have **no declared evidence on purpose**, and the ledger
 therefore reports "no evidence artifact is declared", which is true rather than

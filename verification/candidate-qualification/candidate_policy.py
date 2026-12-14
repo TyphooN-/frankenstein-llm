@@ -67,22 +67,6 @@ MULTIMODAL_INDEX = {
 }
 
 CANDIDATES: dict[str, dict] = {
-    "qwen3-coder-next": {
-        "artifact_key": "repository-agent-qwen3-coder-next-q4km",
-        "capability": "repository-agent",
-        "runtime": RUNTIME_LLAMA_ROUTER,
-        "privilege": PRIVILEGE_TOOL_USING,
-        "presets": ("qwen3-coder-next",),
-        "challenges": "heretic",
-        "abliterated": False,
-        "requires_remote_code": False,
-        # The FIM lane is a different capability served by a different endpoint.
-        # Coder-Next is not a drop-in for it and must not displace it.
-        "must_retain": ("qwen25-coder-7b-fim",),
-        "prerequisites": (),
-        "note": "Official Q4_K_M split GGUF, arch qwen3next. A/B against the "
-                "incumbent repository-agent preset; Qwen2.5 Coder keeps /infill.",
-    },
     "gemma4-heretic": {
         "artifact_key": "uncensored-multimodal-gemma4-heretic-q6k",
         "capability": "uncensored-multimodal",
@@ -96,36 +80,6 @@ CANDIDATES: dict[str, dict] = {
         "prerequisites": (),
         "note": "Heretic ARA+LoRA ablation with a vision+audio projector. Reader "
                 "only: never appears in a tool-granting gate at any tier.",
-    },
-    "ui-mate-9b": {
-        "artifact_key": "computer-use-ui-mate-9b",
-        "capability": "computer-use-grounding",
-        "runtime": RUNTIME_TRANSFORMERS,
-        "privilege": PRIVILEGE_READ_ONLY,
-        "presets": (),
-        "challenges": "ui-tars-1.5-7b",
-        "abliterated": False,
-        "requires_remote_code": False,
-        "must_retain": (),
-        # A/B needs a baseline. The UI-TARS grounding gate was killed mid-run and
-        # has never produced a verdict, so there is nothing to compare against.
-        "prerequisites": ("computer-use-grounding",),
-        "note": "Qwen3.5-based GUI policy with a tool-call action space. Grounding "
-                "must pass before any control authority, and it is never ablated.",
-    },
-    "wemm-embedding-2b": {
-        "artifact_key": "multimodal-embedding-wemm-2b",
-        "capability": "multimodal-embeddings",
-        "runtime": RUNTIME_TRANSFORMERS,
-        "privilege": PRIVILEGE_READ_ONLY,
-        "presets": (),
-        "challenges": None,
-        "abliterated": False,
-        "requires_remote_code": True,
-        "must_retain": ("qwen3-embedding-8b", "qwen3-reranker-8b"),
-        "prerequisites": ("wemm-remote-code-review",),
-        "note": "Separate 2048-D multimodal index. The pinned repository ships "
-                "executable model code; review gates every import.",
     },
     "flux2-klein-4b": {
         "artifact_key": "image-edit-flux2-klein-4b",
@@ -141,24 +95,6 @@ CANDIDATES: dict[str, dict] = {
         "note": "Root checkpoint is native ComfyUI format; encoder/tokenizer/VAE "
                 "are the publisher's Diffusers subfolders.",
     },
-    "qwen3-asr-1.7b": {
-        # Installed by phase one at the same pinned revision the 2026-09-02 sweep
-        # reviewed. Phase four records it as already satisfied instead of
-        # re-fetching 4 GB, so this candidate owns no phase-four files.
-        "artifact_key": None,
-        "already_satisfied_key": "asr-qwen3-1.7b-hf",
-        "capability": "asr",
-        "runtime": RUNTIME_TRANSFORMERS,
-        "privilege": PRIVILEGE_READ_ONLY,
-        "presets": (),
-        "challenges": "qwen3-asr-1.7b",
-        "abliterated": False,
-        "requires_remote_code": False,
-        "must_retain": (),
-        "prerequisites": ("asr",),
-        "note": "No new bytes. Only the functional comparison against the "
-                "already-admitted ASR gate remains.",
-    },
 }
 
 # Capabilities whose models take real actions on the host. Removing refusals from
@@ -169,34 +105,15 @@ ACTING_CAPABILITIES = frozenset({"computer-use-grounding", "computer-use-end-to-
 
 # Every llama.cpp router alias, including incumbents that are not phase-four
 # candidates. Unknown aliases are absent here on purpose: privilege_for_preset
-# returns None and tools are refused. Embedding/rerank/FIM are not chat actors.
+# returns None and tools are refused.
 INCUMBENT_PRESETS: dict[str, str] = {
-    "ridge": PRIVILEGE_TOOL_USING,
-    "heretic": PRIVILEGE_TOOL_USING,
-    "obliterated": PRIVILEGE_TOOL_USING,
-    "obliterated-vision": PRIVILEGE_TOOL_USING,
-    "fable": PRIVILEGE_TOOL_USING,
-    "phr00ty": PRIVILEGE_TOOL_USING,
-    "signal": PRIVILEGE_TOOL_USING,
-    "qwopus": PRIVILEGE_TOOL_USING,
-    "nex": PRIVILEGE_TOOL_USING,
-    "qwen38-coder": PRIVILEGE_TOOL_USING,
-    "mindmeld-27b": PRIVILEGE_LOW,
-    "cyber-ornith-9b": PRIVILEGE_LOW,
-    "swift15-27b": PRIVILEGE_LOW,
-    "qwen35-9b-abliterated": PRIVILEGE_LOW,
-    "cyber-frost-38": PRIVILEGE_LOW,
-    "qwen25-coder-32b-abliterated": PRIVILEGE_LOW,
-    "penjing-27b": PRIVILEGE_LOW,
-    "qwen38-27b-ap": PRIVILEGE_LOW,
-    "genesis-27b": PRIVILEGE_LOW,
-    "distill-35b-a3b-abliterated": PRIVILEGE_LOW,
-    "thinkingcap-27b": PRIVILEGE_LOW,
-    "occamy-10": PRIVILEGE_LOW,
-    "qwopus-flash-v2-27b": PRIVILEGE_LOW,
-    "qwen3-embedding-8b": PRIVILEGE_READ_ONLY,
-    "qwen3-reranker-8b": PRIVILEGE_READ_ONLY,
-    "qwen25-coder-7b-fim": PRIVILEGE_READ_ONLY,
+    "qwen4-35b-a3b": PRIVILEGE_LOW,
+    "qwen4-35b-a3b-huihui": PRIVILEGE_LOW,
+    "qwen4-35b-a3b-obliterated": PRIVILEGE_LOW,
+    "qwen4-35b-a3b-ista-gsq": PRIVILEGE_LOW,
+    "qwen4-35b-a3b-dealignai": PRIVILEGE_LOW,
+    "qwen4-35b-a3b-openuncensored": PRIVILEGE_LOW,
+    "qwen4-35b-a3b-rebel-think": PRIVILEGE_LOW,
 }
 
 

@@ -43,6 +43,19 @@ journalctl --user -u model-torrent-sidecars.service -n 20 --no-pager
 
 Stop future scans with `systemctl --user disable --now model-torrent-sidecars.timer`. No root, paid services or new firewall rules are needed. These user units run while the user manager is running; they do not enable account lingering or guarantee execution while logged out. On a different checkout location, edit the unit's paths rather than assuming the example location applies.
 
+## Follow-up: Pirate Face packing
+
+Pending review: compare the [Canonical Packing Standard v1](https://github.com/pirateface/pirateface_cli/blob/main/docs%2FPACKING_SPEC.md)
+with our trackerless, single-file v1 sidecars. [ADR 0012](../decisions/0012-pirate-face-acquisition.md)
+concerns downloads only. It does not change the generator or authorize seeding.
+
+- Build offline one-file and multi-file fixtures using the same input bytes.
+  Compare the hybrid v1/v2 (BEP 52) folder layout, root name, UTF-8 path
+  component ordering, canonical bencoding, piece sizes, padding and Merkle roots.
+- Check staging files, existing sidecars and symlinks stay out of the pack.
+  Compare both `btih` and `btmh` against a pinned reference implementation
+  without contacting peers or trackers. Keep existing sidecars intact.
+
 ## Transfer to a NAS and seed deliberately
 
 1. Copy the model file and its matching `.torrent` to the NAS. Preserve the original filename. For sharded models, copy **all** shards, plus configuration, tokenizer/projector and other required companion files. Torrent metadata is not the model payload; copying only `.torrent` files does not move weights.

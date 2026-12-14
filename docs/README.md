@@ -8,6 +8,7 @@
 - [Architecture](reference/ARCHITECTURE.md): implementation layers, data flows, gates, supervision and evidence.
 - [Configuration](reference/CONFIGURATION.md): presets, manifests, environment variables, ports and schemas.
 - [Operations](reference/OPERATIONS.md): installation, downloads, services, qualification, updates and rollback.
+- [Model-family replacement](reference/MODEL-FAMILY-REPLACEMENT.md): inventory by lineage, preserve dependent workloads, verify a reversible cutover, then reclaim storage.
 - [GPU execution and model loading](reference/GPU-EXECUTION-AND-MODEL-LOADING.md): which ROCm index is which card, how each preset's layer split was computed, why three cards add capacity rather than speed, and when a model is actually loaded.
 - [Placement, measured](reference/PLACEMENT-MEASUREMENTS.md): the live three-GPU placement A/B ADR 0006 was decided without. What including the V620 costs, what splitting a single-card model costs, and which presets a context change could move.
 - [Host system and PCIe](reference/HOST-SYSTEM-AND-PCIE.md): the benchmark host's platform facts — BCLK overclock, BIOS mod, per-GPU PCIe link width, RAM, and the pending 128 GB / 4th-GPU upgrade plan.

@@ -5,6 +5,7 @@ reads a GGUF or touches a GPU: the writer's whole job is to move numbers that a
 benchmark already measured into prose, so the interesting behaviour is what it
 refuses to write.
 """
+import configparser
 import importlib.util
 import json
 from pathlib import Path
@@ -285,13 +286,17 @@ def test_cli_refusal_is_an_exit_code_not_a_written_file(tmp_path, capsys):
 def test_repository_presets_and_benchmark_config_agree_on_every_split():
     """The published split has to be the one the router serves.
 
-    ``config/model-runs.json`` carries the default; each preset may override it.
+    ``config/model-runs.json`` carries the default, which must be the router's own
+    ``[*]`` default; each preset may override it.
     Both are hand-edited, and a benchmark run at a split nothing serves measures
     the wrong machine.
     """
     registry = m.model_catalog.presets(ROOT / 'llama-models.ini')
     default = json.loads((ROOT / 'config/model-runs.json').read_text())['benchmark']['tensor_split']
-    assert m.split_ratio(default) == m.split_ratio(registry['heretic']['tensor-split'])
+    ini = configparser.ConfigParser(interpolation=None)
+    with (ROOT / 'llama-models.ini').open(encoding='utf-8') as handle:
+        ini.read_file(handle)
+    assert m.split_ratio(default) == m.split_ratio(ini['*']['tensor-split'])
     for alias, preset in registry.items():
         assert m.split_ratio(preset['tensor-split']), alias
 

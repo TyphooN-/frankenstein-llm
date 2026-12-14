@@ -43,5 +43,88 @@
       "method": "loaded alone on ROCm0 at ctx 32768 with flash-attn on and q4_0 KV; card0 mem_info_vram_used 10632601600 less its 27836416 idle baseline; unloaded back to baseline",
       "note": "Gemma 4's 1024-token sliding window is why the 14.88 GiB full-context bound overstates this by about 5 GiB. The measured figure fits ROCm0's 13.98 GiB of working headroom, so rule 1 applies and the preset serves 1,0,0."
     }
+  },
+  "_operator_splits_comment": "Splits chosen by an operator decision over the proposal: a placement that was loaded and measured, or an explicit request. scripts/gpu_placement.py still prints the proposal beside each one. An entry is honoured only while 'context' matches the preset's ctx-size, so editing ctx-size retires the decision and the live comparison fails until somebody decides again. 'reason' names the evidence or the request; it is not a place for estimates.",
+  "operator_splits": {
+    "gemma4-heretic-vision": {
+      "split": [
+        1,
+        0,
+        0
+      ],
+      "context": 262144,
+      "decided_at": "2026-12-13",
+      "reason": "b13243 native vision trial at this context with q8_0 KV on ROCm0 alone passed (25.86 tok/s decode). The KV upper bound proposes a three-card split; the trial is evidence for one card, not a full-context quality claim."
+    },
+    "qwen4-35b-a3b": {
+      "split": [
+        4,
+        7,
+        3
+      ],
+      "context": 524288,
+      "decided_at": "2026-12-11",
+      "reason": "Loaded on b13190 at this split: per-card 12.90/23.04/10.29 GiB, headroom 2.08/5.94/2.20 GiB (llama-models.ini)."
+    },
+    "qwen4-35b-a3b-ista-gsq": {
+      "split": [
+        4,
+        7,
+        3
+      ],
+      "context": 524288,
+      "decided_at": "2026-12-11",
+      "reason": "Loaded on b13190 at this split: per-card 9.54/16.82/7.98 GiB, headroom 5.44/12.17/4.50 GiB (llama-models.ini)."
+    },
+    "qwen4-35b-a3b-huihui": {
+      "split": [
+        4,
+        7,
+        3
+      ],
+      "context": 524288,
+      "decided_at": "2026-12-12",
+      "reason": "Loaded on b13227 at this split: per-card 12.90/22.98/10.35 GiB, headroom 2.08/6.01/2.13 GiB (llama-models.ini)."
+    },
+    "qwen4-35b-a3b-obliterated": {
+      "split": [
+        11,
+        22,
+        9
+      ],
+      "context": 524288,
+      "decided_at": "2026-12-12",
+      "reason": "4,7,3 left ROCm0 0.05 GiB of headroom when loaded on b13227 with q8_0 KV; 11,22,9 moves load from ROCm0 to ROCm1. No per-card reading at 11,22,9 is recorded here."
+    },
+    "qwen4-35b-a3b-dealignai": {
+      "split": [
+        11,
+        22,
+        9
+      ],
+      "context": 524288,
+      "decided_at": "2026-12-13",
+      "reason": "b13243 native single-slot DFlash trial at this split and context (32.47 tok/s base, 39.52 DFlash), the split of the OBLITERATUS headroom fix. No per-card reading is recorded here."
+    },
+    "qwen4-35b-a3b-openuncensored": {
+      "split": [
+        11,
+        22,
+        9
+      ],
+      "context": 524288,
+      "decided_at": "2026-12-13",
+      "reason": "b13243 private single-slot DFlash trial at this split and context (33.79 tok/s base, 41.11 DFlash). No per-card reading is recorded here."
+    },
+    "qwen4-35b-a3b-rebel-think": {
+      "split": [
+        11,
+        22,
+        9
+      ],
+      "context": 524288,
+      "decided_at": "2026-12-13",
+      "reason": "b13243 single-slot DFlash trial at this split and context (32.22 tok/s base, 37.41 DFlash). No per-card reading is recorded here."
+    }
   }
 }

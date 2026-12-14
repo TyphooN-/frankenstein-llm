@@ -1,0 +1,59 @@
+{
+    "schema": "hermes-hf-artifact-queue/1",
+    "built_at": "2026-10-30T11:56:23.177297-04:00",
+    "source_of_truth": "https://huggingface.co/api/models/unsloth/DeepSeek-V4.1-Flash-1017-GGUF",
+    "policy": {
+        "single_writer": true,
+        "resume": "aria2 bounded multi-range continuation with its piece map; curl fallback",
+        "promotion": "fsync content, replace, and fsync parent only after exact size match",
+        "hash_available": "LFS files; verify post-download"
+    },
+    "notes": "Retired historical auxiliary-only reference. No main checkpoint is selected. The four recorded files are two DSpark draft alternatives and two projector alternatives, not a selected load or acquisition profile. Their combined historical listed footprint is 18,426,407,872 bytes (17.16 GiB), not a main-model footprint. Active artifacts and total_bytes are zero. All four expected hashes remain unresolved; this record gives no transfer admission. If an operator explicitly points the generic downloader at this empty queue, it can still write zero-byte completion bookkeeping; that is not acquisition of the requested model and not role qualification. The requested model remains pending in the canonical research/implementation queue. A future main-shard and optional auxiliary selection needs its own exact identity, integrity, source/terms, storage, runtime and resource admission. The archived older revision and capability label below are historical metadata only, not a later-pin equivalence or a current model-capability claim.",
+    "total_bytes": 0,
+    "artifacts": [],
+    "state": "retired-auxiliary-reference-missing-main",
+    "retired_at": "2026-11-17T02:56:42.226300+00:00",
+    "historical_auxiliary_reference": {
+        "scope": "Historical auxiliary metadata only; not active targets and not a main-model checkpoint",
+        "original_built_at": "2026-10-30T11:56:23.177297-04:00",
+        "file_count": 4,
+        "listed_total_bytes": 18426407872,
+        "artifacts": [
+            {
+                "key": "deepseek-v4.1-flash-1017-root-dspark",
+                "capability": "reasoning-vision-candidate",
+                "repository": "unsloth/DeepSeek-V4.1-Flash-1017-GGUF",
+                "revision": "8a6ec9cf118e785a362ea94ee123c61c70553be6",
+                "license": "mit",
+                "gated": false,
+                "total_bytes": 18426407872,
+                "files": [
+                    {
+                        "repo_path": "dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf",
+                        "destination": "/home/typhoon/git/frankenstein-llm/models/deepseek-v4.1-flash-1017/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf",
+                        "size": 7976914240,
+                        "sha256": null
+                    },
+                    {
+                        "repo_path": "dspark/dspark-DeepSeek-V4.1-Flash-1017-BF16.gguf",
+                        "destination": "/home/typhoon/git/frankenstein-llm/models/deepseek-v4.1-flash-1017/dspark/dspark-DeepSeek-V4.1-Flash-1017-BF16.gguf",
+                        "size": 8506281280,
+                        "sha256": null
+                    },
+                    {
+                        "repo_path": "mmproj-BF16.gguf",
+                        "destination": "/home/typhoon/git/frankenstein-llm/models/deepseek-v4.1-flash-1017/mmproj-BF16.gguf",
+                        "size": 972208288,
+                        "sha256": null
+                    },
+                    {
+                        "repo_path": "mmproj-F16.gguf",
+                        "destination": "/home/typhoon/git/frankenstein-llm/models/deepseek-v4.1-flash-1017/mmproj-F16.gguf",
+                        "size": 971004064,
+                        "sha256": null
+                    }
+                ]
+            }
+        ]
+    }
+}

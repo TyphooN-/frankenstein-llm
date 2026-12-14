@@ -61,11 +61,7 @@ QUEUES = (
 # of transcribed. A capability absent from this map can never be qualified, and
 # that is the intended default for anything newly downloaded.
 CAPABILITY_EVIDENCE: dict[str, tuple[Path, ...]] = {
-    "asr": (EVIDENCE / "gate-asr.json",),
-    "embeddings": (EVIDENCE / "gate-embeddings.json",),
-    "fim": (EVIDENCE / "gate-fim.json",),
     "ocr": (EVIDENCE / "gate-ocr.json",),
-    "reranking": (EVIDENCE / "gate-reranker.json",),
     # Composed from admitted services and presets; no artifact of its own.
     "rag": (EVIDENCE / "gate-rag-structural.json",
             EVIDENCE / "gate-rag-behavioural.json",
@@ -74,12 +70,6 @@ CAPABILITY_EVIDENCE: dict[str, tuple[Path, ...]] = {
     "vision-grounding": (EVIDENCE / "gate-vision-grounding.json",),
     "computer-use-grounding": (
         ROOT / "verification/computer-use-grounding/evidence/computer-use-grounding.json",),
-    "multimodal-embeddings": (
-        ROOT / "verification/candidate-qualification/evidence/wemm-functional.json",),
-    "repository-agent": (
-        ROOT / "verification/repository-agent/evidence/gate-repo-agent-heretic.json",
-        ROOT / "verification/repository-agent/evidence/gate-repo-agent-qwen3-coder-next.json"),
-    "tts": (ROOT / "verification/tts-local/evidence/gate-tts.json",),
     # One live ComfyUI run submits the Z-Image, ACE-Step and Qwen-Edit graphs and
     # records all three in the same artifact.
     "image": (ROOT / "verification/generative-media/evidence/media-functional.json",),
@@ -100,11 +90,7 @@ CAPABILITY_EVIDENCE: dict[str, tuple[Path, ...]] = {
 # it. Without this binding, copying any passing JSON file onto a declared path
 # could qualify an unrelated capability.
 EXPECTED_EVIDENCE_GATES: dict[Path, str] = {
-    EVIDENCE / "gate-asr.json": "asr",
-    EVIDENCE / "gate-embeddings.json": "embeddings",
-    EVIDENCE / "gate-fim.json": "fim",
     EVIDENCE / "gate-ocr.json": "ocr",
-    EVIDENCE / "gate-reranker.json": "reranker",
     EVIDENCE / "gate-rag-structural.json": "rag-structural",
     EVIDENCE / "gate-rag-behavioural.json": "rag-behavioural",
     EVIDENCE / "gate-rag-live.json": "rag-live",
@@ -112,13 +98,6 @@ EXPECTED_EVIDENCE_GATES: dict[Path, str] = {
     EVIDENCE / "gate-vision-grounding.json": "vision-grounding",
     ROOT / "verification/computer-use-grounding/evidence/computer-use-grounding.json":
         "computer-use-grounding",
-    ROOT / "verification/candidate-qualification/evidence/wemm-functional.json":
-        "wemm-functional",
-    ROOT / "verification/repository-agent/evidence/gate-repo-agent-heretic.json":
-        "local-repository-agent",
-    ROOT / "verification/repository-agent/evidence/gate-repo-agent-qwen3-coder-next.json":
-        "local-repository-agent",
-    ROOT / "verification/tts-local/evidence/gate-tts.json": "tts-local",
     ROOT / "verification/generative-media/evidence/media-functional.json":
         "generative-media-functional",
 }

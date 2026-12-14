@@ -7,10 +7,16 @@ import urllib.request
 
 BASE = "http://127.0.0.1:8080"
 OUT = pathlib.Path(__file__).resolve().parents[1] / "proofs/verification/manual/evidence"
-OUT.mkdir(parents=True, exist_ok=True)
-models = sys.argv[1:] or ["ridge", "obliterated", "heretic"]
-# The alias is what the request carries; the artifact is what answered it.
+models = sys.argv[1:]
+if not models:
+    raise SystemExit("usage: verify-router-models.py CHAT_ALIAS [CHAT_ALIAS ...]")
 registry, catalog = local_registry()
+# Validate the entire batch before making requests or creating evidence.
+for alias in models:
+    if alias not in registry or alias not in catalog or alias.endswith("-fim"):
+        raise SystemExit(f"not a configured chat alias: {alias}")
+OUT.mkdir(parents=True, exist_ok=True)
+
 for model in models:
     body = json.dumps({
         "model": model,

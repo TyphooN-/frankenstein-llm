@@ -866,10 +866,19 @@ class LivePresetTests(unittest.TestCase):
                                                    self.policy)
                 proposal = record["proposal"]
                 configured = record["configured_split"]
+                # An operator split replaces the proposal only on its own terms:
+                # it names the context it was decided at, and OperatorSplitTests
+                # holds it to the preset. Everything else still has to match.
+                expected = record.get("operator_split") or proposal["split"]
                 self.assertEqual(
-                    configured, proposal["split"],
+                    configured, expected,
                     f"{alias} is configured {configured} but the policy proposes "
                     f"{proposal['split']}: {'; '.join(proposal['reasons'])}")
+                if record.get("operator_split"):
+                    # The decision rests on a load or a request, not on this
+                    # estimate, whose KV upper bound charges every layer the full
+                    # context and overshoots hybrid and sliding-window models.
+                    continue
                 self.assertTrue(proposal["fits"],
                                 f"{alias} does not fit: {'; '.join(proposal['reasons'])}")
                 # No preset may ship on the edge of a card. A placement that
@@ -915,24 +924,9 @@ class LivePresetTests(unittest.TestCase):
 
 
 class SidecarPlacementTests(unittest.TestCase):
-    """The sidecar units must place a model the way llama-models.ini does.
-
-    ``services/sidecar-*.env`` and ``llama-models.ini`` load the same weight
-    files through the same binary, so a placement that disagreed between them
-    meant one of the two was serving a split nothing had evaluated. That is not
-    hypothetical: the sidecars kept ``3,6,2`` after f2576ac moved the catalog off
-    it, which put the majority of an 8B model's layers on the throttling V620
-    even though the model fits on one card. Layer split is pipelined, so the
-    only thing those extra devices bought was two device hops per token --
-    measured on 2026-09-07 as 34.63 against 65.32 tok/s of decode for the
-    embedding preset.
-    """
+    """The OCR sidecar remains independent of the router. Audit future shared weights too."""
 
     ROOT = Path(__file__).resolve().parents[2]
-    # Sidecar instance name -> the llama-models.ini alias serving the same file.
-    SHARED = {"embeddings": "qwen3-embedding-8b",
-              "reranker": "qwen3-reranker-8b",
-              "fim": "qwen25-coder-7b-fim"}
 
     @staticmethod
     def _split(text: str) -> str:
@@ -948,23 +942,20 @@ class SidecarPlacementTests(unittest.TestCase):
 
     def setUp(self):
         self.presets = model_catalog.presets(self.ROOT / "llama-models.ini")
-
-    def _env(self, name: str) -> str:
-        return (self.ROOT / f"services/sidecar-{name}.env").read_text()
+        self.sidecars = {
+            path.stem.removeprefix("sidecar-"): path.read_text()
+            for path in (self.ROOT / "services").glob("sidecar-*.env")
+        }
+        self.assertEqual({"ocr"}, set(self.sidecars))
 
     def test_sidecar_split_matches_the_preset_that_serves_the_same_file(self):
-        for name, alias in self.SHARED.items():
-            with self.subTest(sidecar=name):
-                env = self._env(name)
-                model = re.search(r"^SIDECAR_MODEL=(.+)$", env, re.M).group(1)
-                self.assertEqual(
-                    Path(model).resolve(),
-                    Path(self.presets[alias]["model"]).resolve(),
-                    f"sidecar {name} and preset {alias} no longer load one file")
-                self.assertEqual(
-                    self._ratio(self._split(env)),
-                    self._ratio(self.presets[alias]["tensor-split"]),
-                    f"sidecar {name} serves a placement {alias} does not")
+        for name, env in self.sidecars.items():
+            model = re.search(r"^SIDECAR_MODEL=(.+)$", env, re.M).group(1)
+            for alias, preset in self.presets.items():
+                if Path(preset["model"]).resolve() == Path(model).resolve():
+                    with self.subTest(sidecar=name, alias=alias):
+                        self.assertEqual(self._ratio(self._split(env)),
+                                         self._ratio(preset["tensor-split"]))
 
     def test_no_sidecar_splits_a_model_that_fits_on_one_card(self):
         """Rule 1 of the placement policy, applied to the sidecars.
@@ -974,9 +965,9 @@ class SidecarPlacementTests(unittest.TestCase):
         the fallback V620 carrying any share of it is the specific regression
         this guards.
         """
-        for name in sorted(set(self.SHARED) | {"ocr"}):
+        for name, env in self.sidecars.items():
             with self.subTest(sidecar=name):
-                shares = self._ratio(self._split(self._env(name)))
+                shares = self._ratio(self._split(env))
                 self.assertEqual(
                     1, sum(1 for share in shares if share > 0),
                     f"sidecar {name} splits a single-card model across devices")
@@ -1044,6 +1035,70 @@ class MeasuredOverrideTests(unittest.TestCase):
         # Smaller than the full-context bound it replaces, and not a guess at 0.
         self.assertLess(entry["bytes"], 14 * GIB)
         self.assertGreater(entry["bytes"], 9 * GIB)
+
+
+class OperatorSplitTests(unittest.TestCase):
+    """An operator may overrule the proposal, but only in writing and only for
+    the configuration that was decided.
+
+    The proposal comes from upper bounds and a preference order. Some presets
+    are placed by a decision instead: a split that was loaded and measured, or a
+    request to spread a model over every card. Without a record of that, the
+    live comparison either fails forever or gets weakened for everyone.
+    """
+
+    def record(self, context=32768):
+        return {"alias": "preset", "notes": [], "context": context}
+
+    def policy(self, **entry):
+        base = {"split": [1, 1, 1], "context": 32768, "decided_at": "2026-12-13",
+                "reason": "operator request"}
+        base.update(entry)
+        return {"operator_splits": {"preset": base}}
+
+    def test_a_matching_decision_is_recorded_beside_the_proposal(self):
+        record = self.record()
+        placement.operator_split("preset", record, self.policy(), 3)
+        self.assertEqual([1, 1, 1], record["operator_split"])
+        self.assertTrue(any("operator split 1,1,1" in note for note in record["notes"]))
+
+    def test_a_decision_at_another_context_is_retired(self):
+        """Editing ctx-size must send the preset back to the proposal."""
+        record = self.record(context=65536)
+        placement.operator_split("preset", record, self.policy(), 3)
+        self.assertNotIn("operator_split", record)
+        self.assertTrue(any("was decided at context" in note for note in record["notes"]))
+
+    def test_a_malformed_decision_is_refused_rather_than_coerced(self):
+        for bad in ({"split": "1,1,1"}, {"split": [1, 1]}, {"split": [0, 0, 0]},
+                    {"split": [1, -1, 1]}, {"split": [True, 1, 1]}, {"split": [1.0, 1, 1]},
+                    {"context": "32768"}, {"reason": ""}, {"reason": None}):
+            with self.subTest(entry=bad):
+                record = self.record()
+                placement.operator_split("preset", record, self.policy(**bad), 3)
+                self.assertNotIn("operator_split", record)
+                self.assertTrue(any("malformed" in note for note in record["notes"]))
+
+    def test_a_preset_with_no_decision_is_left_alone(self):
+        record = self.record()
+        placement.operator_split("preset", record, {}, 3)
+        self.assertNotIn("operator_split", record)
+        self.assertEqual([], record["notes"])
+
+    def test_every_shipped_decision_still_describes_its_preset(self):
+        """Checked without GPUs, so a stale decision fails on any host."""
+        policy = placement.load_policy(placement.POLICY)
+        presets = placement.model_catalog.presets()
+        decisions = policy.get("operator_splits") or {}
+        self.assertTrue(decisions, "no operator splits are recorded")
+        for alias, entry in decisions.items():
+            with self.subTest(alias=alias):
+                self.assertIn(alias, presets, f"{alias} is not a preset")
+                record = {"alias": alias, "notes": [],
+                          "context": int(presets[alias]["ctx-size"])}
+                placement.operator_split(alias, record, policy, 3)
+                self.assertEqual(placement.configured_split(presets[alias], 3),
+                                 record.get("operator_split"), record["notes"])
 
 
 if __name__ == "__main__":

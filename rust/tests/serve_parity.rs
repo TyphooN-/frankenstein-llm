@@ -56,6 +56,34 @@ print(json.dumps(out))
 }
 
 #[test]
+fn rust_listings_match_python_including_companions() {
+    let root = python_root(&repo_root());
+    let reference = Command::new("python3")
+        .arg("-B")
+        .arg(root.join("scripts/serve-model.py"))
+        .arg("--list")
+        .output()
+        .expect("run Python listing");
+    assert!(reference.status.success(), "{reference:?}");
+    assert!(!reference.stdout.is_empty());
+    for args in [["model", "list"], ["serve", "--list"]] {
+        let got = Command::new(env!("CARGO_BIN_EXE_frankenctl"))
+            .arg("--root")
+            .arg(&root)
+            .args(args)
+            .output()
+            .expect("run frankenctl listing");
+        assert!(got.status.success(), "{args:?}: {got:?}");
+        assert_eq!(got.stderr, reference.stderr, "{args:?}");
+        assert_eq!(
+            String::from_utf8(got.stdout).expect("UTF-8 listing"),
+            std::str::from_utf8(&reference.stdout).expect("UTF-8 reference"),
+            "{args:?}"
+        );
+    }
+}
+
+#[test]
 fn rust_planner_matches_live_python_for_all_presets() {
     let rust_root = repo_root();
     let py_root = python_root(&rust_root);

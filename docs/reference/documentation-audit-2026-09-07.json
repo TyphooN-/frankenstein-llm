@@ -23,14 +23,102 @@
     "Every 127.0.0.1:<port> in documentation matches a port in a tracked unit, env file or script.",
     "The CONFIGURATION.md alias table is compared field by field against llama-models.ini by an added test."
   ],
-  "inventory_count": 71,
+  "inventory_count": 78,
   "disposition_counts": {
-    "added": 9,
-    "updated": 11,
-    "historical": 24,
-    "aligned": 27
+    "added": 15,
+    "updated": 12,
+    "historical": 25,
+    "aligned": 26
   },
+  "incremental_updates": [
+    {
+      "date": "2026-11-05",
+      "scope": "Source-only model-identity, navigation and missing-document reconciliation; not a full re-audit of historical records.",
+      "changed_documents": [
+        "docs/USER-GUIDE.md",
+        "docs/HERMES-DESKTOP-LOCAL-MODELS.md",
+        "docs/reference/COVERAGE-MAP.md",
+        "upstream/patches/README.md"
+      ],
+      "new_inventory_entries": [
+        "docs/decisions/0009-portable-host-profiles.md",
+        "ignore/FRANKENSTEIN_LLM_X99_ROCM_STABILITY_POSTMORTEM.md",
+        "ignore/HERMES_RUST_FIRST_HYBRID_MIGRATION.md",
+        "integrations/hermes-local-worker/README.md",
+        "upstream/patches/README.md"
+      ],
+      "validation_contract": "verification/docs/test_documentation.py; actual command/exits retained in private continuation evidence.",
+      "limits": "No model/GPU execution, deployment, installer application, service change or new performance/capability claim."
+    },
+    {
+      "date": "2026-12-04",
+      "scope": "Model-family replacement ADRs, operations runbook and navigation; not a full re-audit.",
+      "changed_documents": [
+        "docs/README.md",
+        "docs/decisions/README.md",
+        "docs/reference/COVERAGE-MAP.md",
+        "docs/reference/OPERATIONS.md"
+      ],
+      "new_inventory_entries": [
+        "docs/decisions/0010-model-family-replacement.md",
+        "docs/decisions/0011-retire-qwen3.md",
+        "docs/reference/MODEL-FAMILY-REPLACEMENT.md"
+      ],
+      "validation_contract": "verification/docs; include the new documents in the tracked-file inventory when checking coverage and audit counts.",
+      "limits": "Source-only documentation. No live migration, model qualification or storage reclamation is evidenced."
+    },
+    {
+      "date": "2026-12-13",
+      "scope": "Pirate Face acquisition decision, screening notes and pending torrent sidecar review; not a full re-audit.",
+      "changed_documents": [
+        "docs/decisions/README.md",
+        "docs/reference/COVERAGE-MAP.md",
+        "docs/reference/MODEL-TORRENT-SIDECARS.md"
+      ],
+      "new_inventory_entries": [
+        "docs/decisions/0012-pirate-face-acquisition.md",
+        "docs/ADRs/decisions/README.md"
+      ],
+      "validation_contract": "Check documentation links, coverage and audit inventory with the new documents included.",
+      "limits": "Availability is a snapshot. No model weights transferred, model approval granted or sidecar format changed."
+    }
+  ],
   "entries": [
+    {
+      "path": "docs/decisions/0012-pirate-face-acquisition.md",
+      "disposition": "added",
+      "finding": "Previous identity checks can leave otherwise eligible models without a transfer path.",
+      "source_evidence": "Operator decision on 2026-12-13; pirateface_cli 7e30c27a0f77; candidate research inventory; ADR 0011.",
+      "change": "Use an isolated Pirate Face client and verify the complete pinned artifact set before promotion."
+    },
+    {
+      "path": "docs/ADRs/decisions/README.md",
+      "disposition": "added",
+      "finding": "A listed pack need not contain the selected revision, all shards or a required projector.",
+      "source_evidence": "2026-12-13 read-only index and torrent metadata comparisons with publisher listings and local transfer manifests.",
+      "change": "Record the initial decisions separately from policy and identify reasons to revisit them."
+    },
+    {
+      "path": "docs/decisions/0010-model-family-replacement.md",
+      "disposition": "added",
+      "finding": "Family replacements recur and need a procedure that covers live consumers and shared artifacts.",
+      "source_evidence": "Operator direction on 2026-12-04; llama-models.ini; config/artifact-inventory.json; ADR 0002.",
+      "change": "Record the lineage-based retirement policy and separate reversible cutover from disk reclamation."
+    },
+    {
+      "path": "docs/decisions/0011-retire-qwen3.md",
+      "disposition": "added",
+      "finding": "The first retirement touches renamed aliases, specialist sidecars and a shared media encoder.",
+      "source_evidence": "Operator direction on 2026-12-04; llama-models.ini; verification/generative-media/media_policy.py; verification/tts-local/gate_tts.py; verification/local-coverage-foundation/download-queue-phase4.json.",
+      "change": "Record the Qwen3-only decision, preservation of other families and source findings without claiming execution."
+    },
+    {
+      "path": "docs/reference/MODEL-FAMILY-REPLACEMENT.md",
+      "disposition": "added",
+      "finding": "The single-model procedure does not account for cross-family dependencies or installed restore and acquisition paths.",
+      "source_evidence": "docs/reference/OPERATIONS.md; config/artifact-inventory.json; verification/local-coverage-foundation/download_service.py; verification/qualification-supervisor/run_qualification.py.",
+      "change": "Add a reusable inventory and gated sequence for role qualification, cutover, rollback, and measured reclamation."
+    },
     {
       "path": "docs/reference/MODEL-TORRENT-SIDECARS.md",
       "disposition": "added",
@@ -524,10 +612,24 @@
     },
     {
       "path": "upstream/patches/README.md",
-      "disposition": "aligned",
-      "finding": "The tracked overlay README was missing from the audit. It identifies the active overlay through the source lock and describes other patch files as inactive historical provenance.",
-      "source_evidence": "upstream/patches/README.md at c07549f4c0d272cb46ef4c0618a238dac8e04c3d, Declared overlay and Source verification sections; upstream/llama-cpp.lock.json names the selected source and patch.",
-      "change": "Added the missing audit entry and navigation links. The README and patch files are unchanged; this does not verify the running service or native qualification."
+      "disposition": "updated",
+      "finding": "Historical per-revision patch and activation evidence was tracked but missing from the audit and used present-tense current/live wording that could be mistaken for deployment truth.",
+      "source_evidence": "Original bed0a8566 checkpoint heading and recipes; upstream/llama-cpp.lock.json plus scripts/verify_llama_patches.py are the separate source-intent/verification contracts, not a live deployment observation.",
+      "change": "Added an explicit historical-checkpoint scope notice and dated the activation/reproduction wording; inventoried patch sources and tests without changing their bytes or asserting current activation."
+    },
+    {
+      "path": "docs/handoffs/2026-10-28-omarchy-session-frankenstein-handoff.md",
+      "disposition": "historical",
+      "finding": "A dated handoff written from the Omarchy session on 2026-10-28 for Frankenstein work that session was told to leave.",
+      "source_evidence": "The document itself, including the operator direction quoted in its scope section.",
+      "change": "Inventoried unchanged as a dated record; not re-verified against the current checkout."
+    },
+    {
+      "path": "verification/qualification-supervisor/HERMES-ROLE-GATE.md",
+      "disposition": "added",
+      "finding": "The opt-in Hermes tool-free role gate needs a contract separate from default qualification.",
+      "source_evidence": "verification/qualification-supervisor/hermes_role_gate.py, hermes_role_runtime.py and their tests.",
+      "change": "Document the gate's scope, admission and evidence limits beside its implementation."
     }
   ]
 }

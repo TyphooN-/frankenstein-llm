@@ -251,7 +251,7 @@ class EnsureUnloadedTests(unittest.TestCase):
 class SidecarGateContractTests(unittest.TestCase):
     """Every sidecar gate must route cleanup through the shared helper."""
 
-    GATES = ("gate_embeddings.py", "gate_reranker.py", "gate_fim.py", "gate_ocr.py")
+    GATES = ("gate_embeddings.py", "gate_reranker.py", "gate_ocr.py")
 
     def test_each_gate_stops_its_sidecar_in_a_finally_block(self):
         for name in self.GATES:

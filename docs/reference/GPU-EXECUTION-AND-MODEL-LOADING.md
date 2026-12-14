@@ -117,18 +117,29 @@ context. Regenerate with `python3 scripts/gpu_placement.py`.
 
 | Preset | Size | Split (ROCm0,1,2) | Rule |
 |---|---|---|---|
-| `qwen3-coder-next` | 46.77 GiB | `5,8,4` | fills the pair, remainder to V620 |
-| `heretic` | 30.13 GiB | `1,1,1` | equal |
-| `obliterated` | 30.03 GiB | `1,1,1` | equal |
-| `phr00ty` | 29.54 GiB | `1,1,1` | equal |
-| `fable` | 26.95 GiB | `1,1,1` | equal |
-| `obliterated-vision` | 23.18 GiB | `5,0,4` | 6900 XT pair |
-| `ridge` | 20.87 GiB | `1,0,1` | 6900 XT pair |
+| `gemma4-heretic-vision` | 96.24 GiB | `1,0,0` | operator split: b13243 single-card trial |
+| `qwen4-35b-a3b` | 88.45 GiB (46.23 GiB loaded) | `4,7,3` | operator split: measured load |
+| `qwen4-35b-a3b-huihui` | 88.45 GiB (46.23 GiB loaded) | `4,7,3` | operator split: measured load |
+| `qwen4-35b-a3b-rebel-think` | 77.97 GiB | `11,22,9` | operator split: b13243 trial |
+| `qwen4-35b-a3b-openuncensored` | 77.64 GiB | `11,22,9` | operator split: b13243 trial |
+| `qwen4-35b-a3b-obliterated` | 76.80 GiB (50.41 GiB loaded at `4,7,3`) | `11,22,9` | operator split: ROCm0 headroom fix |
+| `qwen4-35b-a3b-ista-gsq` | 76.74 GiB (34.34 GiB loaded) | `4,7,3` | operator split: measured load |
+| `qwen4-35b-a3b-dealignai` | 76.59 GiB | `11,22,9` | operator split: b13243 trial |
 | `gemma4-heretic` | 14.88 GiB (9.88 GiB measured) | `1,0,0` | single card, measured |
-| `gemma4-heretic-vision` | 12.00 GiB | `1,0,0` | single card |
-| `qwen25-coder-7b-fim` | 8.47 GiB | `1,0,0` | single card |
-| `qwen3-embedding-8b` | 5.79 GiB | `1,0,0` | single card |
-| `qwen3-reranker-8b` | 5.79 GiB | `1,0,0` | single card |
+
+The upper bound is not a usable placement for most of this pack. It charges
+every layer the full context, which overshoots Qwen4's hybrid attention and
+Gemma 4's sliding window by tens of gigabytes; the Qwen4 presets that were
+measured loaded at 524,288 context in 34–51 GiB across the three cards. Those
+presets are therefore placed by an **operator split** recorded in
+`operator_splits` in
+[`config/gpu-placement.json`](../../config/gpu-placement.json): the split,
+the context it was decided at, the date, and the load or request behind it.
+`scripts/gpu_placement.py` prints the decision beside its own proposal, and the
+live placement test holds the configured split to the decision instead of the
+proposal. Like a measured residency, a decision is honoured only while its
+context matches the preset's `ctx-size`, so a context change sends the preset
+back to the proposal and the test fails until somebody decides again.
 
 Both vision presets pin their projector with `mmproj-device`, which
 `--tensor-split` does not distribute. Both now pin it to `ROCm0`, a card the

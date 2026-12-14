@@ -136,7 +136,7 @@ rather than shown bare; unreadable local configuration degrades the description
 but never fails the status read, which describes a live service rather than
 gating configuration.
 
-`--host-sharing` answers the second question — whether the qualification qualification
+`--host-sharing` answers the second question — whether the qualification
 is about to take the GPU — by combining that router read with the qualification's
 durable state and the supervisor's own `/proc` classifier, which it imports
 rather than reimplements so the report cannot drift from the decision it
@@ -253,12 +253,12 @@ For several clients sharing one router, see
 
 ## Sidecars
 
+Only OCR has an environment file. Stop it before qualification. Embeddings and
+reranking no longer have presets, so live retrieval is unavailable.
+
 ```bash
-systemctl --user start llama-sidecar@embeddings.service
-systemctl --user start llama-sidecar@reranker.service
 systemctl --user start llama-sidecar@ocr.service
-systemctl --user start llama-sidecar@fim.service
-systemctl --user stop  llama-sidecar@embeddings.service
+systemctl --user stop llama-sidecar@ocr.service
 ```
 
 Sidecars are independent of the router by design, so restarting the router does
@@ -285,41 +285,31 @@ residency within a 768 MiB tolerance.
 
 ### One-off scripts
 
-Small, self-contained, publisher-hash-gated:
-
-```bash
-scripts/download-ridge.sh                    # LLM_MODELS_DIR, RIDGE_FILE, RIDGE_MMPROJ=1
-scripts/download-uncensored-models.sh        # obliterated + heretic
-scripts/download-writing-models.sh [all|fable|phr00ty]
-scripts/download-heretic-clean.sh            # range resume, full SHA-256, atomic promote
-scripts/redownload-heretic-after-crash.sh    # same, and clears a bad .partial
-```
-
-All of them verify a publisher SHA-256 before renaming into place.
-`download-writing-models.sh` additionally holds a `flock` on the partial.
+Use `python3 scripts/serve-model.py --list --details` to identify the files
+for a preset. Check every shard, projector and draft against the pinned
+revision and SHA-256 before use. Keep replacements separate until verified.
+A configured path does not prove that the file exists or can be read.
 
 ### The download service
 
-The four queues are the supported path for everything else. One unit,
-`local-ai-model-downloads.service`, runs `download_service.py`, which processes
-them one after another and holds all four queue locks for the whole run. Their
-queue, state, lock, stamp and log files keep the `phaseN` spelling from when each
-queue had its own unit, because the completion stamps that record what was
-downloaded use it, and renaming them would rewrite evidence rather than clarify
-it.
+`local-ai-model-downloads.service` runs `download_service.py` with all four
+queue locks held for the run. Keep the phase suffixes on state, lock, stamp
+and log files so existing evidence can still be traced to its queue.
 
-| Order | Queue file | Installs |
+| Order | Queue file | Contents |
 |---|---|---|
-| 1 | `download-queue.json` | core capabilities: embeddings, reranker, OCR, ASR, TTS, music, image, FIM |
-| 2 | `download-queue-phase2.json` | computer-use grounding: UI-TARS |
-| 3 | `download-queue-phase3.json` | image editing: Qwen Image Edit set |
-| 4 | `download-queue-phase4.json` | researched candidates: Qwen3-Coder-Next, Gemma-4 Heretic, UI-Mate, WeMM, FLUX.2 Klein |
+| 1 | `download-queue.json` | OCR, music, image generation |
+| 2 | `download-queue-phase2.json` | UI-TARS grounding |
+| 3 | `download-queue-phase3.json` | Qwen Image Edit set |
+| 4 | `download-queue-phase4.json` | Gemma 4 Heretic and FLUX.2 Klein |
 
-All four completed on this host; starting the service revalidates rather than
-refetches. A queue that fails does not stop the queues after it, and the service
+A manifest is not a receipt. Check the current revision, file sizes and
+hashes before assuming any of these weights are ready.
+
+A queue that fails does not stop the queues after it, and the service
 exits 1 when any of them failed. If another writer already holds one of the four
-locks, the service exits 75 without starting anything. The slot queue
-(`download-queue-slot-uncensored-27b.json`) is not part of the service.
+locks, the service exits 75 without starting anything. The retired 27B
+comparison was never part of this service.
 
 ```bash
 systemctl --user start local-ai-model-downloads.service
@@ -484,17 +474,13 @@ the supervisor records `interrupted` with the step name, and the next run repeat
 that step. A step that had already exited 0 is kept, so hours of GPU work are not
 repeated.
 
-Re-running skips a step two ways, and they are not equivalent. The older one is
-the whole-qualification `input_fingerprint`: it covers every tracked source file, every
-download queue and every destination file's size and mtime at once, so any change
-anywhere — a gate edit, one replaced weight, a reordered step list — invalidates
-**every** recorded pass, not just the affected one. The newer one is the
-per-gate receipt under `verification/qualification-supervisor/qualification-cache/`,
-whose key names only that gate's own code, environment, artifacts and runtime, so
-replacing a media weight no longer re-runs the embedding gate. A gate is reused
-only when its receipt key still matches; otherwise the fingerprint rule applies.
+Whole-run fingerprints and per-model receipts serve different purposes.
+For a router preset, check the live runtime and the full SHA-256 of all model
+shards, projectors, drafts and any template file. A matching filename, size,
+mtime or previous successful run cannot establish that the bytes still match.
+If verification fails, stop rather than treating the model as qualified.
 
-Neither is a claim about host health. A receipt says a qualification passed
+These checks do not establish host health. A receipt says a qualification passed
 against those exact inputs, not that the host is currently healthy or that the
 weights on disk still read back correctly.
 
@@ -519,23 +505,16 @@ python3 verification/candidate-qualification/gate_candidate_policy.py
 python3 verification/router-functional/gate_router_models.py
 
 # Sidecar-backed capability gates (each manages its own sidecar)
-python3 verification/local-coverage-foundation/validators/gate_embeddings.py
-python3 verification/local-coverage-foundation/validators/gate_reranker.py
 python3 verification/local-coverage-foundation/validators/gate_ocr.py
-python3 verification/local-coverage-foundation/validators/gate_fim.py
-python3 verification/local-coverage-foundation/validators/gate_asr.py
 python3 verification/local-coverage-foundation/validators/gate_native_tool_use.py
 python3 verification/local-coverage-foundation/validators/gate_vision_grounding.py
 
-# RAG
+# Offline retrieval tests only; no embedding or reranking preset
 python3 verification/local-coverage-foundation/validators/gate_rag.py --structural   # offline, no GPU
-python3 verification/local-coverage-foundation/validators/gate_rag.py --live
 python3 verification/local-coverage-foundation/validators/gate_rag_behavioral.py     # offline, scripted answerer
 
 # Heavy, serialized lanes — prefer their runners, which handle the router handoff
 bash verification/computer-use-grounding/run_when_idle.sh
-bash verification/tts-local/run_serialized.sh
-bash verification/repository-agent/run_serialized.sh
 bash verification/generative-media/run_schema_serialized.sh
 bash verification/generative-media/run_functional_serialized.sh
 ```
@@ -546,8 +525,7 @@ Useful narrower entry points:
 # Host check only: no model is loaded and no GPU memory is touched
 python3 verification/computer-use-grounding/gate_computer_use.py --preflight-only --max-load 6.0
 
-# One repository-agent lane; --model accepts only heretic or qwen3-coder-next
-python3 verification/repository-agent/gate_repo_agent.py --model qwen3-coder-next
+# No current chat alias is authorized for executable tools.
 
 # Static media preflight: does not import torch and does not load a model
 python3 verification/generative-media/preflight.py
@@ -676,29 +654,24 @@ rollback without a rebuild. It needs a router restart, which is a separate
 operator decision, and the outer repository stays pinned to `790cf51a` until the
 prior commit is checked out as above.
 
-**Router.** `llama-ridge.service` runs `scripts/serve-ridge.sh` as a single-model
-fallback. It must never run at the same time as `llama-router.service`: both bind
-port 8080 and own the same GPUs.
+**Router.** Restore a verified runtime and its matching preset configuration
+only after draining active requests. Check the live executable, mapped libraries,
+health and a real completion before accepting the switch. Never start a second
+server on port 8080.
 
-```bash
-systemctl --user stop  llama-router.service
-systemctl --user start llama-ridge.service
-```
-
-Note it uses the historical `--tensor-split 1,2,1`, not the placement the router preset carries (`1,0,1`).
-
-**A preset change.** Presets are plain text in `llama-models.ini`; revert the
-file and restart the router. Nothing caches a preset elsewhere.
-
-**A model.** Weights are untracked, so rollback is deleting the file and
-re-running the queue or script that installs it; the queue revalidates size and
-digest before promotion.
+**A model.** Keep suspect files excluded. Stage a known-good replacement
+separately and verify every SHA-256, including all shards and companions.
+Do not delete files automatically or reuse a receipt from different inputs.
 
 **Evidence.** Gate artifacts are ignored runtime state. Deleting one does not
 roll a capability back to "qualified" — the ledger reads an absent artifact as no
 verdict.
 
 ## Adding or removing a model
+
+For a family-wide change, use the [model-family replacement runbook](MODEL-FAMILY-REPLACEMENT.md).
+It covers shared weights, installed acquisition paths, role continuity and
+rollback before disk cleanup.
 
 See [developer guide → adding a capability](DEVELOPER-GUIDE.md#adding-a-capability)
 for the full path. The short operational version:

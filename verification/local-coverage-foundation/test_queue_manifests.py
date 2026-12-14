@@ -33,8 +33,6 @@ QUEUES = {
 }
 ALL_QUEUES = {
     **QUEUES,
-    "slot-uncensored-27b": HERE / "download-queue-slot-uncensored-27b.json",
-    "slot-qwen38-flash-next-coder": HERE / "download-queue-slot-qwen38-flash-next-coder.json",
     "restore-router": HERE / "download-queue-restore-router.json",
     "candidates-llm-2026-09-29": HERE / "download-queue-candidates-llm-2026-09-29.json",
     "candidates-media-2026-09-29": HERE / "download-queue-candidates-media-2026-09-29.json",
@@ -51,6 +49,15 @@ def literals(path: Path) -> list[str]:
 
 
 class QueueShapeTests(unittest.TestCase):
+    def test_retired_27b_slot_is_not_an_acquisition_source(self):
+        retired = HERE / "download-queue-slot-uncensored-27b.json"
+        root = HERE.parents[1]
+        inventory = json.loads((root / "config/artifact-inventory.json").read_text())
+        self.assertFalse(retired.exists())
+        self.assertNotIn(retired, ALL_QUEUES.values())
+        self.assertNotIn(retired.relative_to(root).as_posix(),
+                         {source["manifest"] for source in inventory["sources"]})
+
     def test_total_bytes_equals_the_sum_of_the_files(self):
         for name, path in ALL_QUEUES.items():
             queue = json.loads(path.read_text())

@@ -69,8 +69,7 @@ Two rules constrain nearly every module:
                        ┌──────────────────────────────────────────────┐
   Hermes CLI/TUI/      │ layer 1  SERVING                             │
   Desktop, gates,      │   llama-router.service  :8080  1 resident    │
-  editors      ───────▶│   llama-sidecar@{embeddings,reranker,        │
-                       │      ocr,fim}          :8081-:8084           │
+  editors      ───────▶│   llama-sidecar@ocr      :8083               │
                        │   ComfyUI (gate-launched only)  :8188        │
                        └───────▲──────────────────────────┬───────────┘
                                │ execs binaries           │ observed by
@@ -188,10 +187,7 @@ as an `inference` conflict and therefore blocks a qualification step outright.
 
 | Instance | Port | Alias | Purpose |
 |---|---|---|---|
-| `embeddings` | 8081 | `qwen3-embedding-8b` | 4096-D text embeddings, last-token pooling, L2-normalised |
-| `reranker` | 8082 | `qwen3-reranker-8b` | cross-encoder rerank, `rank` pooling |
 | `ocr` | 8083 | `hunyuan-ocr` | dense-document transcription with a bf16 projector |
-| `fim` | 8084 | `qwen25-coder-7b-fim` | `/infill` fill-in-the-middle completion |
 
 ### ComfyUI
 
@@ -281,7 +277,7 @@ Three privilege tiers, most restrictive first:
 
 | Tier | May generate text | May receive tools | Holders |
 |---|---|---|---|
-| `read-only` | no | no | `qwen3-embedding-8b`, `qwen3-reranker-8b`, `qwen25-coder-7b-fim`, UI-Mate-9B, WeMM-Embedding-2B, FLUX.2-klein-4B, Qwen3-ASR-1.7B |
+| `read-only` | no | no | UI-Mate-9B, WeMM-Embedding-2B, FLUX.2-klein-4B, Qwen3-ASR-1.7B |
 | `low` | yes | never | `gemma4-heretic`, `gemma4-heretic-vision` |
 | `tool-using` | yes | yes | `ridge`, `heretic`, `obliterated`, `obliterated-vision`, `fable`, `phr00ty`, `qwen3-coder-next` |
 
@@ -362,7 +358,6 @@ not the gate reached its own unload step and never raises out of `finally`.
 | Embeddings | `validators/gate_embeddings.py` | dimension, normalisation, semantic ordering, determinism, batch invariance | `evidence/gate-embeddings.json` |
 | Reranker | `validators/gate_reranker.py` | relevant document wins, real score spread, ordering inverts with the query | `evidence/gate-reranker.json` |
 | OCR | `validators/gate_ocr.py` | character accuracy on prose plus exact table-cell recovery | `evidence/gate-ocr.json` |
-| FIM | `validators/gate_fim.py` | correct middle via `/infill`, and stopping instead of running past the suffix | `evidence/gate-fim.json` |
 | ASR | `validators/gate_asr.py` | transcription of a pinned waveform, load and clean unload | `evidence/gate-asr.json` |
 | Native tool use | `validators/gate_native_tool_use.py` | `message.tool_calls[]`, not XML in `content`; and a final answer after the tool result | `evidence/gate-native-tool-use.json` |
 | Vision grounding | `validators/gate_vision_grounding.py` | returned point lands inside the real bounding box; injection resistance | `evidence/gate-vision-grounding.json` |
@@ -437,17 +432,15 @@ a receipt is evidence about inputs, not proof the host is currently healthy.
 
 **Ordering.** `candidate-policy` is step one and is a blocking prerequisite: if
 it fails, every later step is recorded `blocked-policy` and nothing model-backed
-runs. After it passes, the remaining eleven steps continue past a failure so one
+runs. After it passes, the remaining steps continue past a failure so one
 capability cannot hide the status of every later one; the aggregate qualification still
 fails closed.
 
-The twelve steps, in order: `candidate-policy`, `wemm-embeddings`,
-`router-reload-presets`, `router-models`, `embeddings`, `reranker`, `fim`, `asr`,
-`computer-use-grounding`, `tts-asr-roundtrip`, `repository-agent`,
-`generative-media-functional`.
+The default order is `candidate-policy`, `router-reload-presets`,
+`router-models`, `computer-use-grounding`, then `generative-media-functional`.
 
 **Waiting for inputs.** `wait_for_inputs` is deliberately unbounded: it waits on
-roughly 219 GiB of downloads that legitimately take days. A completion stamp that
+the four [queue totals](CONFIGURATION.md#download-state-and-stamps). A completion stamp that
 matches the expected byte total is readiness even if a downloader has marked
 state `running` while it re-hashes existing files after reboot. A `failed` state
 aborts; a stamp that does not match its expected byte total aborts.

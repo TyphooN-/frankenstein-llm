@@ -16,10 +16,7 @@ HF = ROOT / "research" / "hf"
 MODELS = Path("/home/typhoon/git/frankenstein-llm/models")
 OUT = ROOT / "download-queue-phase4.json"
 EXPECTED_REVISIONS = {
-    "Qwen/Qwen3-Coder-Next-GGUF": "b82fb7382639d97b38fa7672e526c760c2fb358e",
     "SC117/Gemma-4-12B-it-heretic-GGUF": "efa14611b0b04ab1ab1e38356596ac8d673a619a",
-    "tencent/UI-Mate-9B": "05dd5f2975195a5bb03d4363e8767f12158c8421",
-    "tencent/WeMM-Embedding-2B": "bbd6cd4bf52cfc6716f752a2df80b2706720bd95",
     "black-forest-labs/FLUX.2-klein-4B": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
 }
 
@@ -77,14 +74,8 @@ def artifact(*, key: str, capability: str, repository: str, destination: Path,
 
 
 def main() -> int:
-    coder_repo = "Qwen/Qwen3-Coder-Next-GGUF"
-    coder = metadata(coder_repo)
     gemma_repo = "SC117/Gemma-4-12B-it-heretic-GGUF"
     gemma = metadata(gemma_repo)
-    ui_repo = "tencent/UI-Mate-9B"
-    ui = metadata(ui_repo)
-    wemm_repo = "tencent/WeMM-Embedding-2B"
-    wemm = metadata(wemm_repo)
     flux_repo = "black-forest-labs/FLUX.2-klein-4B"
     flux = metadata(flux_repo)
 
@@ -110,16 +101,6 @@ def main() -> int:
 
     artifacts = [
         artifact(
-            key="repository-agent-qwen3-coder-next-q4km",
-            capability="repository-agent",
-            repository=coder_repo,
-            destination=MODELS / "repository-agent" / "Qwen3-Coder-Next-Q4_K_M",
-            selected=select_prefix(coder, "Qwen3-Coder-Next-Q4_K_M/"),
-            notes="Official Q4_K_M GGUF. Highest official quant that can use the aggregate "
-                  "GPU pool with bounded host/display spill; Qwen2.5 Coder remains the FIM model.",
-            keep_tree=False,
-        ),
-        artifact(
             key="uncensored-multimodal-gemma4-heretic-q6k",
             capability="uncensored-multimodal",
             repository=gemma_repo,
@@ -131,26 +112,6 @@ def main() -> int:
             notes="Q6_K text weights plus the publisher's BF16 multimodal projector. "
                   "Low-privilege serving only; modality support must be qualified independently.",
             keep_tree=False,
-        ),
-        artifact(
-            key="computer-use-ui-mate-9b",
-            capability="computer-use-grounding",
-            repository=ui_repo,
-            destination=MODELS / "computer-use" / "UI-Mate-9B",
-            selected=runtime_snapshot(ui, {".gitattributes", "README.md"}),
-            notes="Complete pinned runtime snapshot for an A/B against UI-TARS after the "
-                  "existing grounding baseline. No privileged control before grounding passes.",
-        ),
-        artifact(
-            key="multimodal-embedding-wemm-2b",
-            capability="multimodal-embeddings",
-            repository=wemm_repo,
-            destination=MODELS / "embedding" / "WeMM-Embedding-2B",
-            selected=runtime_snapshot(wemm, {".gitattributes", "README.md"}),
-            notes="Complete pinned runtime snapshot including remote model code. The current "
-                  "LICENSE explicitly grants Apache-2.0 despite the Hub's generic 'other' tag. "
-                  "Use a separate multimodal vector index.",
-            license_override="apache-2.0 (repository LICENSE)",
         ),
         artifact(
             key="image-edit-flux2-klein-4b",
@@ -174,12 +135,7 @@ def main() -> int:
             "hash_available": "LFS files use publisher SHA-256; small runtime files are exact-size gated",
             "selection": "one useful runtime artifact per reviewed backlog candidate; no redundant quant families",
         },
-        "already_satisfied": [{
-            "key": "asr-qwen3-1.7b-hf",
-            "repository": "Qwen/Qwen3-ASR-1.7B-hf",
-            "revision": "bcd2b5b7f32b480ab5790554cfa8347f246a14f3",
-            "source_queue": "download-queue.json",
-        }],
+        "already_satisfied": [],
         "total_bytes": sum(item["total_bytes"] for item in artifacts),
         "artifacts": artifacts,
     }

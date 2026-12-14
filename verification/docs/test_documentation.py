@@ -6,6 +6,7 @@ import json
 import re
 import subprocess
 import sys
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -15,9 +16,7 @@ import model_catalog
 QUEUED_ADDITIONS = [
     "speach1sdef178/MiniMax-H3-Semantic-Bridge",
     "inclusionAI/LLaDA-Image",
-    "GestaltLabs/Qwen3.8-27B-EXL3-11.5GB",
     "Lightricks/LTX-2.5",
-    "huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-GGUF",
     "MohamedAhmedAE/llava-medical-3B-clip-vit-stage2",
     "IFM/K2-Horizon-MoVA-36B-A4B-GGUF",
     "inclusionAI/Ling-3.0-flash-Fin",
@@ -25,6 +24,24 @@ QUEUED_ADDITIONS = [
     "mradermacher/Omega_Sapphira_Joyous-L3.3-70B-v1.1-i1-GGUF",
     "Reallexi-llc/lexipix-models",
 ]
+
+
+RESEARCH_SOURCE_HOSTS = {"huggingface": "huggingface.co", "github": "github.com"}
+
+
+def _research_source_path(row):
+    if row.get("source_kind") == "collection":
+        return f"collections/{row['collection']}"
+    return row["repository"]
+
+
+def _research_identity(row):
+    host = RESEARCH_SOURCE_HOSTS[row.get("source_host", "huggingface")]
+    return host, _research_source_path(row).casefold()
+
+
+def _research_url(row):
+    return f"https://{_research_identity(row)[0]}/{_research_source_path(row)}"
 
 
 def prose(text):
@@ -89,6 +106,89 @@ def _configuration_alias_rows():
     return rows
 
 
+def test_active_model_guide_coverage_and_companions():
+    """Don't let a missing row hide stale picker commands or missing draft weights."""
+    presets = model_catalog.presets(ROOT / "llama-models.ini")
+    for doc in ("USER-GUIDE.md", "HERMES-DESKTOP-LOCAL-MODELS.md"):
+        text = (ROOT / "docs" / doc).read_text()
+        entries = set(re.findall(r"^(?:\| |- )`([a-z0-9][\w.-]*)`", text, re.M))
+        assert set(presets) <= entries, (doc, set(presets) - entries)
+        picks = set(re.findall(r"^/model ([\w.-]+)\s*$", text, re.M))
+        assert picks == {name for name in presets if not name.endswith("-fim")}, doc
+
+    rows = _configuration_alias_rows()
+    for alias, preset in presets.items():
+        row = rows[alias]
+        assert row["privilege"] == ("read-only" if alias.endswith("-fim") else "low"), alias
+        for key in ("mmproj", "mmproj-device", "model-draft", "spec-type"):
+            expected = preset.get(key)
+            if expected and key in ("mmproj", "model-draft"):
+                expected = Path(expected).name
+            values = re.findall(rf"`{key}=([^`]+)`", row["overrides"])
+            assert values == ([expected] if expected else []), (alias, key)
+
+
+def test_configured_model_pins_include_shards_and_companions():
+    policy = json.loads((ROOT / "config/qualification-integrity.json").read_text())
+    presets = model_catalog.presets(ROOT / "llama-models.ini")
+    paths = set()
+    for alias, preset in presets.items():
+        if not alias.startswith(("gemma4-", "qwen4-")):
+            continue
+        for key in ("model", "mmproj", "model-draft"):
+            if key not in preset:
+                continue
+            path = preset[key].split("/frankenstein-llm/")[-1]
+            assert path.startswith("models/") and ".." not in Path(path).parts
+            split = re.fullmatch(r"(.+)-00001-of-(\d{5})\.gguf", path)
+            if split:
+                count = int(split[2])
+                assert 1 <= count <= 128
+                paths.update(f"{split[1]}-{i:05d}-of-{count:05d}.gguf" for i in range(1, count + 1))
+            else:
+                paths.add(path)
+    pins = policy["pins"]
+    assert paths == {p for p in pins if p.startswith(("models/candidates/qwen4-", "models/gemma4-"))}
+    vision = presets["gemma4-heretic-vision"]
+    assert vision["ctx-size"] == "262144" and vision["ubatch-size"] == "512"
+    assert vision["tensor-split"] == "1,0,0" and vision["mmproj-device"] == "ROCm0"
+    assert vision["cache-type-k"] == vision["cache-type-v"] == "q8_0"
+    assert vision["fit"] == "off" and presets["gemma4-heretic"]["ctx-size"] == "32768"
+    converted = "qwen4-35b-a3b-openuncensored"
+    assert pins["models/candidates/" + converted + "/Qwen4-35B-A3B-OpenUncensored-Q8_0.gguf"] == [
+        59979715392, "f10dc53bf70b1129c7dba3362c74da26f0f2aade79c23802a13c59dc5215ed5a"]
+    assert len(paths) == 17
+    for alias in ("qwen4-35b-a3b-dealignai", "qwen4-35b-a3b-rebel-think", converted):
+        p = presets[alias]
+        assert p["ctx-size"] == "524288" and p["tensor-split"] == "11,22,9"
+        assert p["cache-type-k"] == p["cache-type-v"] == "q8_0"
+        assert p["fit"] == "off" and p["spec-type"] == "draft-dflash"
+        assert p["model-draft"] == presets["qwen4-35b-a3b"]["model-draft"]
+        if alias == converted:
+            assert p["mmproj"] == presets["qwen4-35b-a3b"]["mmproj"]
+        else:
+            assert Path(p["mmproj"]).parent == Path(p["model"]).parent
+        assert Path(p["model"]).parent.name == alias
+        wrapper = ROOT / "scripts" / f"serve-{alias}.sh"
+        assert wrapper.stat().st_mode & 0o111
+        assert f'serve-model.py" {alias} "$@"' in wrapper.read_text()
+    assert paths.isdisjoint(policy["excluded"])
+    for name in paths:
+        size, digest = pins[name]
+        assert type(size) is int and size > 0
+        assert re.fullmatch(r"[a-f0-9]{64}", digest)
+
+
+def test_guide_commands_have_current_wrappers_and_sidecars():
+    for name in ("USER-GUIDE.md", "HERMES-DESKTOP-LOCAL-MODELS.md", "MODEL-RUNS.md",
+                 "reference/CONFIGURATION.md", "reference/OPERATIONS.md"):
+        text = (ROOT / "docs" / name).read_text()
+        for script in re.findall(r"scripts/((?:serve|download|redownload)-[\w.-]+\.sh)\b", text):
+            assert (ROOT / "scripts" / script).is_file(), (name, script)
+        for instance in re.findall(r"llama-sidecar@([\w-]+)\.service", text):
+            assert (ROOT / "services" / f"sidecar-{instance}.env").is_file(), (name, instance)
+
+
 def test_configuration_alias_table_matches_the_router_presets():
     """The preset table is a copy of `llama-models.ini`, so it can silently rot.
 
@@ -143,7 +243,7 @@ def test_configuration_alias_table_matches_the_router_presets():
 
 
 def test_blackfrost_glm53_request_is_queued_once_without_admission():
-    """A literal research request remains pending, not a download or verdict."""
+    """Source screening advances research, not acquisition or qualification."""
     from urllib.parse import urlsplit
 
     url = "https://huggingface.co/Blackfrost-Research/GLM-5.3-F.U-AnthraClaud-Edition-BF16"
@@ -168,16 +268,41 @@ def test_blackfrost_glm53_request_is_queued_once_without_admission():
     assert [name for name, _ in matches] == ["additional_research_queue"], matches
     row = matches[0][1]
     assert row["url"] == url and row["repository"] == repository
-    assert (row["state"], row["investigated"], row["qualified"]) == ("queued", False, False)
-    assert row["download_admission"] == "not-requested"
+    assert (row["state"], row["investigated"], row["qualified"]) == ("investigated", True, False)
+    assert row["revision"] == "45e8d608436c71026aa1fe6f6f631c76a57ec0b0"
+    assert row["download_admission"] == "blocked"
     assert "download_request" not in row
-    assert not ({"revision", "checked_at", "architecture", "license", "runtime_route"} & row.keys())
+    assert row["license_review"]["accepted"] is False
     assert row["research_question"] and row["research_scope"]
     identities = [identity(entry) for entry in queue["entries"]]
     assert len(identities) == len(set(identities)) == queue["unique_repository_count"]
     for path in (ROOT / "verification/local-coverage-foundation").glob("download-queue*.json"):
         artifacts = json.loads(path.read_text())["artifacts"]
         assert not any(item["repository"].casefold() == requested[1] for item in artifacts), path
+
+
+@pytest.mark.parametrize("repository,revision,shards,byte_count", [
+    ("nex-agi/Nex-N2.5-Max", "e45b5be454592dcd1ffa82640904747a6b11b7fa", 644, 1654563299928),
+    ("Blackfrost-Research/GLM-5.3-F.U-AnthraClaud-Edition-BF16", "45e8d608436c71026aa1fe6f6f631c76a57ec0b0", 158, 1486761478296),
+])
+def test_oversized_source_screen_keeps_complete_checkpoint_out_of_downloads(repository, revision, shards, byte_count):
+    inventory = json.loads((ROOT / "docs/reference/candidate-research-inventory.json").read_text())
+    row = next(item for item in inventory["additional_research_queue"]["entries"]
+               if item["repository"] == repository)
+    assert row.get("revision") == revision
+    assessment = row["source_assessment"]
+    checkpoint = assessment["checkpoint_groups"]["model"]
+    assert checkpoint == {"shard_count": shards, "bytes": byte_count, "complete": True}
+    assert byte_count > assessment["physical_ram_plus_vram_bytes"]
+    assert assessment["scope"] == "source-only acquisition screening"
+    assert assessment["hardware_classification"] == "exceeds-physical-host-upper-bound"
+    assert assessment["weight_downloads_performed"] is False
+    assert assessment["local_qualification"] == "not-run"
+    assert row["resource_class"] == "exceeds-host" and row["download_admission"] == "blocked"
+    assert row["qualified"] is False
+    for path in (ROOT / "verification/local-coverage-foundation").glob("download-queue*.json"):
+        assert not any(_research_identity(item) == _research_identity(row)
+                       for item in json.loads(path.read_text())["artifacts"]), path
 
 
 def test_candidate_research_closeout_covers_queued_repositories():
@@ -248,27 +373,36 @@ def test_research_queue_resolves_each_submission_to_one_record():
     inventory = json.loads((ROOT / "docs/reference/candidate-research-inventory.json").read_text())
     queue = inventory["additional_research_queue"]
     sections = {
-        "additional_research_queue": {row["repository"]: row for row in queue["entries"]},
-        "repositories": {row["repository"]: row for row in inventory["repositories"]},
+        "additional_research_queue": {_research_identity(row): row for row in queue["entries"]},
+        "repositories": {_research_identity(row): row for row in inventory["repositories"]},
     }
-    identifiers = [name.lower() for section in sections.values() for name in section]
-    identifiers += [row["repository"].lower() for row in inventory["submitted_intake"]["entries"]]
+    collections = queue.get("collection_entries", [])
+    identifiers = [_research_identity(row) for rows in (
+        queue["entries"], collections, inventory["repositories"], inventory["submitted_intake"]["entries"])
+        for row in rows]
     assert len(identifiers) == len(set(identifiers)), "an identifier is recorded twice"
     assert queue["unique_repository_count"] == len(queue["entries"]) == len(
         sections["additional_research_queue"])
+    assert queue.get("unique_collection_count", 0) == len(collections)
+    for row in collections:
+        assert row["source_host"] == "huggingface" and row["source_kind"] == "collection"
+        assert "repository" not in row and len(row["collection"].split("/")) == 2
+        assert row["download_admission"] == "blocked"
+        assert row["download_request"]["admitted"] is False
+        assert row["download_request"]["downloaded"] is False
     closeout = (ROOT / "docs/reference/CANDIDATE-RESEARCH-CLOSEOUT.md").read_text()
     problems = []
-    for row in queue["entries"]:
-        if row["url"] != f"https://huggingface.co/{row['repository']}":
-            problems.append((row["repository"], "url does not match repository"))
+    for row in [*queue["entries"], *collections]:
+        if row["url"] != _research_url(row):
+            problems.append((_research_source_path(row), "url does not match source"))
         if row["qualified"]:
-            problems.append((row["repository"], "the queue may not claim qualification"))
+            problems.append((_research_source_path(row), "the queue may not claim qualification"))
     for batch in queue["intake_batches"]:
         rows = batch["entries"]
         dispositions = [row["disposition"] for row in rows]
         assert set(dispositions) <= {"new", "already-queued", "already-assessed"}, dispositions
         assert len({row["url"] for row in rows}) == len(rows) == batch["submitted_url_count"]
-        assert len({row["repository"].lower() for row in rows}) == batch["unique_repository_count"]
+        assert len({_research_identity(row) for row in rows}) == batch["unique_repository_count"]
         assert batch["newly_queued_count"] == dispositions.count("new")
         assert batch["already_queued_count"] == dispositions.count("already-queued")
         assert batch["already_assessed_count"] == dispositions.count("already-assessed")
@@ -276,7 +410,7 @@ def test_research_queue_resolves_each_submission_to_one_record():
         for row in rows:
             section = ("repositories" if row["disposition"] == "already-assessed"
                        else "additional_research_queue")
-            record = sections[section].get(row["repository"])
+            record = sections[section].get(_research_identity(row))
             if row["record"] != section or record is None:
                 problems.append((row["repository"], "does not resolve to its record"))
             elif record.get("revision") != row["pinned_revision"]:
@@ -284,32 +418,203 @@ def test_research_queue_resolves_each_submission_to_one_record():
             elif section == "additional_research_queue" and not (
                     record["investigated"] and record["state"] == "investigated"):
                 problems.append((row["repository"], "researched in the batch but not investigated"))
-            if row["url"] != f"https://huggingface.co/{row['repository']}":
+            if row["url"] != _research_url(row):
                 problems.append((row["repository"], "url does not match repository"))
             if row["repository"] not in closeout:
                 problems.append((row["repository"], "absent from the closeout"))
     assert problems == [], problems
 
 
+@pytest.mark.parametrize("identifier,source_kind,investigated", [
+    ("Blackfrost-AI/KOLIBRI-1-DERISKED-BF16", "repository", False),
+    ("Blackfrost-AI/red-snow-53-flash", "collection", False),
+    ("orcarouter/OrcaSAQ-2-Cyber-27B-Uncensored-GGUF", "repository", False),
+    ("autotrust/GEV-26B-Decide", "repository", False),
+    ("AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF", "repository", False),
+    ("autotrust/JEV-35B", "repository", False),
+    ("vllm-sr/d3", "repository", False),
+    ("openbmb/MiniCPM-V-4.7-35B-A3B-gguf", "repository", False),
+    ("doofz/THX-01", "repository", False),
+    ("vllm-sr/d3-flash", "repository", False),
+    ("inclusionAI/Ling-3.1-flash", "repository", False),
+])
+def test_usual_queue_requests_preserve_one_record_and_existing_research(identifier, source_kind, investigated):
+    inventory = json.loads((ROOT / "docs/reference/candidate-research-inventory.json").read_text())
+    queue = inventory["additional_research_queue"]
+    prefix = "collections/" if source_kind == "collection" else ""
+    url = f"https://huggingface.co/{prefix}{identifier}"
+    matches = [row for rows in (queue["entries"], queue.get("collection_entries", []),
+                               inventory["repositories"], inventory["submitted_intake"]["entries"])
+               for row in rows if row.get("url") == url]
+    assert len(matches) == 1, url
+    row = matches[0]
+    assert {"research", "investigate", "implement", "download", "qualify"} <= set(
+        row.get("requested_actions", []))
+    assert (row["state"], row["investigated"], row["qualified"]) == (
+        "investigated" if investigated else "queued", investigated, False)
+    if source_kind == "collection":
+        assert row["source_kind"] == "collection" and row["collection"] == identifier
+        assert "repository" not in row
+        assert row["members"] == [] and row["member_discovery"]["state"] == "pending"
+        assert row["member_discovery"]["expanded"] is False
+    else:
+        assert row["repository"] == identifier
+    if not investigated:
+        assert row["source_host"] == "huggingface"
+        assert row["download_admission"] == "blocked"
+        assert row["download_request"]["requested"] is True
+        assert row["download_request"]["admitted"] is False
+        assert row["download_request"]["downloaded"] is False
+        assert row["download_request"]["blockers"]
+        assert not ({"revision", "checked_at", "architecture", "license", "runtime_route"} & row.keys())
+    elif identifier.startswith("ISTA-DASLab/"):
+        assert row["download_admission"] == "admitted"
+        assert row["download_request"]["downloaded"] is True
+    elif identifier.startswith("sudoingx/"):
+        assert row["download_admission"] == "blocked"
+        assert row["download_request"]["downloaded"] is False
+
+
+@pytest.mark.parametrize("repository,actions", [
+    ("D-240357/legal-gpt2-decoder", {"research", "investigate", "implement", "download", "qualify"}),
+])
+def test_recent_model_requests_are_queued_once_without_admission(repository, actions):
+    inventory = json.loads((ROOT / "docs/reference/candidate-research-inventory.json").read_text())
+    queue = inventory["additional_research_queue"]
+    requested = "huggingface.co", repository.casefold()
+    matches = [row for rows in (queue["entries"], inventory["repositories"],
+                               inventory["submitted_intake"]["entries"])
+               for row in rows if _research_identity(row) == requested]
+    assert len(matches) == 1, repository
+    row = matches[0]
+    assert row["url"] == f"https://huggingface.co/{repository}"
+    assert row["source_host"] == "huggingface" and row["repository"] == repository
+    assert (row["state"], row["investigated"], row["qualified"]) == ("investigated", True, False)
+    assert actions <= set(row["requested_actions"])
+    assert row["download_admission"] == "blocked"
+    assert row["download_request"]["requested"] is True
+    assert row["download_request"]["admitted"] is False
+    assert row["download_request"]["downloaded"] is False
+    assert row["download_request"]["blockers"]
+    for path in (ROOT / "verification/local-coverage-foundation").glob("download-queue*.json"):
+        assert not any(_research_identity(item) == requested
+                       for item in json.loads(path.read_text())["artifacts"]), path
+
+
+@pytest.mark.parametrize("repository,revision", [
+    ("D-240357/legal-gpt2-decoder", "ceed8e2a0e7c47aa710e9e524317d1867af16b17"),
+])
+def test_recent_model_source_assessment_is_pinned_and_not_qualification(repository, revision):
+    inventory = json.loads((ROOT / "docs/reference/candidate-research-inventory.json").read_text())
+    row = next(item for item in inventory["additional_research_queue"]["entries"]
+               if item["repository"] == repository)
+    assert row.get("revision") == revision
+    assessment = row["source_assessment"]
+    assert assessment["scope"] == "source-only acquisition screening"
+    assert assessment["source_urls"]
+    assert any(f"/resolve/{revision}/" in url for url in assessment["source_urls"])
+    assert assessment["local_qualification"] == "not-run"
+    assert assessment["weight_downloads_performed"] is False
+    assert assessment["remote_code_executed"] is False
+    assert assessment["placement_verified"] is False
+    assert assessment["dependencies"] and assessment["remaining_gates"]
+    artifacts = assessment["candidate_artifacts"]
+    assert artifacts and len({item["path"] for item in artifacts}) == len(artifacts)
+    assert assessment["candidate_bytes"] == sum(item["size"] for item in artifacts)
+    for artifact in artifacts:
+        assert isinstance(artifact["size"], int) and artifact["size"] > 0
+        assert re.fullmatch(r"[0-9a-f]{64}", artifact["sha256"])
+    assert row["download_admission"] == "blocked" and row["qualified"] is False
+    assert row["download_request"]["admitted"] is False
+    assert row["download_request"]["downloaded"] is False
+
+
+def test_strata_request_is_queued_once_without_admission():
+    inventory = json.loads((ROOT / "docs/reference/candidate-research-inventory.json").read_text())
+    queue = inventory["additional_research_queue"]
+    requested = "github.com", "niko1221/strata"
+    matches = [row for rows in (queue["entries"], inventory["repositories"],
+                               inventory["submitted_intake"]["entries"])
+               for row in rows if _research_identity(row) == requested]
+    assert len(matches) == 1
+    row = matches[0]
+    assert row["url"] == "https://github.com/Niko1221/Strata"
+    assert row["repository"] == "Niko1221/Strata" and row["source_host"] == "github"
+    assert (row["state"], row["investigated"], row["qualified"]) == ("queued", False, False)
+    assert set(row["requested_actions"]) == {"research", "investigate", "implement", "download", "qualify"}
+    assert row["download_admission"] == "blocked"
+    assert row["download_request"]["requested"] is True
+    assert row["download_request"]["admitted"] is False
+    assert row["download_request"]["downloaded"] is False
+    assert row["download_request"]["blockers"]
+    assert not ({"revision", "checked_at", "architecture", "license", "runtime_route"} & row.keys())
+    identities = [_research_identity(entry) for entry in queue["entries"]]
+    assert len(identities) == len(set(identities)) == queue["unique_repository_count"]
+    for path in (ROOT / "verification/local-coverage-foundation").glob("download-queue*.json"):
+        assert not any(_research_identity(item) == requested
+                       for item in json.loads(path.read_text())["artifacts"]), path
+
+
+def test_research_identity_separates_collections_from_repositories():
+    collection = {"source_host": "huggingface", "source_kind": "collection",
+                  "collection": "Blackfrost-AI/red-snow-53-flash"}
+    repeated = {**collection, "collection": "BLACKFROST-AI/RED-SNOW-53-FLASH"}
+    repository = {"source_host": "huggingface", "repository": collection["collection"]}
+    assert _research_identity(collection) == (
+        "huggingface.co", "collections/blackfrost-ai/red-snow-53-flash")
+    assert _research_identity(collection) == _research_identity(repeated)
+    assert _research_identity(collection) != _research_identity(repository)
+    assert len({_research_identity(row) for row in (collection, repeated, repository)}) == 2
+    assert _research_url(collection) == "https://huggingface.co/collections/Blackfrost-AI/red-snow-53-flash"
+    assert _research_url(repository) == "https://huggingface.co/Blackfrost-AI/red-snow-53-flash"
+
+
+def test_research_identity_separates_hosts_and_deduplicates_case():
+    github = {"source_host": "github", "repository": "Niko1221/Strata"}
+    repeated = {"source_host": "github", "repository": "NIKO1221/STRATA"}
+    hub = {"repository": "Niko1221/Strata"}
+    assert _research_identity(github) == _research_identity(repeated)
+    assert _research_identity(github) != _research_identity(hub)
+    assert len({_research_identity(row) for row in (github, repeated, hub)}) == 2
+
+
+@pytest.mark.parametrize("source_host,url,valid", [
+    ("github", "https://github.com/Niko1221/Strata", True),
+    ("huggingface", "https://huggingface.co/Niko1221/Strata", True),
+    ("github", "https://huggingface.co/Niko1221/Strata", False),
+    ("huggingface", "https://github.com/Niko1221/Strata", False),
+    ("github", "https://github.com/niko1221/strata", False),
+])
+def test_research_url_preserves_source_and_literal_identifier(source_host, url, valid):
+    row = {"source_host": source_host, "repository": "Niko1221/Strata"}
+    assert (url == _research_url(row)) is valid
+
+
+def test_research_identity_rejects_unknown_sources():
+    with pytest.raises(KeyError):
+        _research_identity({"source_host": "example", "repository": "Niko1221/Strata"})
+
+
 def test_unaccepted_license_keeps_a_research_record_out_of_downloads():
     """Unaccepted license terms keep a researched repository off every download path.
 
-    ukisai/Swift-Qwen3.8-27B-GGUF is the case this exists for. Its card says the
-    weights are distributed through gated access under the custom Swift Open
-    License v1.0, yet the Hub reports the repository ungated, so nothing upstream
-    stands between a client and the weights. A record that carries a
-    ``license_review`` must state whether the terms were accepted. Until they
-    are, it must declare its download blocked, no download queue may name the
-    repository, and no router preset may load one of its recorded files.
+    Retirement removed the original Swift Qwen3.8 case. An unaccepted review
+    must still block acquisition and routing, regardless of public availability.
     """
+
     inventory = json.loads((ROOT / "docs/reference/candidate-research-inventory.json").read_text())
     reviewed = [row for row in inventory["additional_research_queue"]["entries"]
                 if "license_review" in row]
-    assert "ukisai/Swift-Qwen3.8-27B-GGUF" in {row["repository"] for row in reviewed}
+    by_repo = {row["repository"]: row for row in reviewed}
+    held = by_repo["dealignai/Nanbeige4.3-33B-UNCENSORED-GGUF"]
+    assert held["license_review"]["accepted"] is False and held["selected_gguf_bytes"]
+    retired = "ukisai/Swift-Qwen3.8-27B-GGUF"
+    assert retired not in {row["repository"] for row in inventory["additional_research_queue"]["entries"]}
     queues = sorted((ROOT / "verification/local-coverage-foundation").glob("download-queue*.json"))
     assert queues, "no download queue manifests to check against"
     queued = {artifact["repository"].lower()
               for queue in queues for artifact in json.loads(queue.read_text())["artifacts"]}
+    assert retired.lower() not in queued
     loaded = {name for preset in model_catalog.presets(ROOT / "llama-models.ini").values()
               for name in model_catalog.artifacts(preset)}
     problems = []
@@ -432,9 +737,22 @@ def test_download_intake_does_not_claim_transfer_admission():
     batch = next(row for row in queue["intake_batches"] if row["batch"] == "2026-09-14")
     records = {row["repository"]: row for row in queue["entries"]}
     assert batch["requested_actions"] == ["research", "investigate", "download"]
-    assert len(batch["entries"]) == 3
-    for submitted in batch["entries"]:
-        record = records[submitted["repository"]]
+    # The original batch also contained two now-retired Qwen3.6 derivatives.
+    assert batch["submitted_url_count"] == batch["unique_repository_count"] == 1
+    assert [item["repository"] for item in batch["entries"]] == [
+        "dealignai/DeepSeek-V4.1-Flash-UNCENSORED-FP8"
+    ]
+    for owner in ("jan1k", "LuffyTheFox"):
+        prefix = owner + "/Qwen3.6-35B-A3B-Uncensored-Genesis-Hermes-Final"
+        assert not any(name.startswith(prefix) for name in records)
+    # The retained FP8 request has no artifact candidates. Keep the digest
+    # and size checks live on blocked requests that do have selected files.
+    blocked = [row for row in records.values()
+               if row.get("download_request", {}).get("state") == "blocked"
+               and "artifact_candidates" in row["download_request"]]
+    assert records[batch["entries"][0]["repository"]] in blocked
+    assert any(row["download_request"]["artifact_candidates"] for row in blocked)
+    for record in blocked:
         request = record["download_request"]
         assert request["requested"] is True
         assert request["state"] == "blocked" and request["blockers"]

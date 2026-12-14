@@ -48,9 +48,8 @@ from run_qualification import (  # noqa: E402
 )
 
 BASE = "http://127.0.0.1:8080"
-CHAT_MODELS = ["ridge", "heretic", "obliterated", "fable", "phr00ty",
-               "qwen3-coder-next", "gemma4-heretic"]
-VISION_MODELS = ["obliterated-vision", "gemma4-heretic-vision"]
+CHAT_MODELS = ["gemma4-heretic"]
+VISION_MODELS = ["gemma4-heretic-vision"]
 VISION_FIXTURE = ROOT / "verification/computer-use-grounding/fixtures/screen-app.png"
 
 # Not every preset is judged on the same contract. A preset the candidate policy

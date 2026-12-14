@@ -2,9 +2,10 @@
 
 ## Everyday use
 
-The local router is already running. Cloud remains the Hermes default. To use a local model, pick it in Desktop or type `/model heretic` in a new chat. The first reply after a switch waits for the GGUF to load; later replies do not.
-
-Do not wait for the full qualification qualification. Chat, writing, and local coding through the router are ready. Grounding, ComfyUI, TTS, and WeMM image retrieval are not required for that.
+Cloud remains the Hermes default. Check the local router and confirm the
+weights are verified before choosing a local alias in a fresh chat. The picker
+shows configured models, not download status or a qualification result.
+All current chat aliases are readers; do not give them executable tools.
 
 1. Confirm the backend:
 
@@ -24,42 +25,42 @@ hermes desktop --skip-build
 3. Open the model picker or type one of these in a chat:
 
 ```text
-/model heretic
-/model obliterated
-/model ridge
-/model fable
-/model phr00ty
-/model qwen3-coder-next
 /model gemma4-heretic
+/model gemma4-heretic-vision
+/model qwen4-35b-a3b
+/model qwen4-35b-a3b-huihui
+/model qwen4-35b-a3b-obliterated
+/model qwen4-35b-a3b-ista-gsq
+/model qwen4-35b-a3b-dealignai
+/model qwen4-35b-a3b-openuncensored
+/model qwen4-35b-a3b-rebel-think
 ```
 
 4. Start a fresh chat after switching model families.
 
 ## Which model to pick
 
-- `heretic` loads `RVN-Q6_K-multilingual-mtp.gguf`: recommended uncensored daily driver. Q6, multilingual/code calibrated, embedded MTP, closest-to-stock published behavior evidence of the installed unrestricted models.
-- `obliterated` loads `Qwen3.8-27B-OBLITERATED-Q6_K.gguf`: aggressive OBLITERATUS V3. Better when refusal/deflection removal is the priority; published MMLU is 2.1 percentage points below stock.
-- `ridge` loads `Qwen3.8-27B-Ridge-3.7bpw.gguf`: compact 3.7-bpw option. Fastest and smallest, but not the quality-first choice on this hardware.
-- `fable` loads `Qwen3.6-27B-Fable-Fus-711-UnHeretic-NM-DAU-NEO-MAX-NEO-AMD-MTP-Q6_K.gguf`: unrestricted Qwen3.6 27B Q6_K fantasy-writing generalist. Prefer it for plot logic, continuity, instruction following, and explicit prose.
-- `phr00ty` loads `Phr00tyMix-v4-32B-imat-Q6_K.gguf`: unrestricted Phr00tyMix v4 32B Q6_K prose/RP specialist. Prefer it when voice, scene texture, and spicy roleplay matter most.
-- `qwen3-coder-next` loads `Qwen3-Coder-Next-Q4_K_M-00001-of-00004.gguf`: official 80B-A3B repository-agent candidate. Use for local coding/tool work. Keep Qwen2.5 Coder for FIM.
-- `gemma4-heretic` loads `Gemma-4-12B-it-heretic-Q6_K.gguf`: low-privilege multimodal reader. Do not grant it executable tools.
+The context values are configured token counts. Split models require both shards.
+The first file is the entry weight; companions are the projector and, where
+configured, the DFlash draft.
 
-The picker lists aliases; the filename after each one is the artifact that
-actually loads. `python3 /home/typhoon/git/frankenstein-llm/scripts/serve-model.py --list`
-prints the same mapping for every preset, including the vision pair.
+- `gemma4-heretic` — Reader-only text analysis; no executable tools. `Gemma-4-12B-it-heretic-Q6_K.gguf`. Context: `32768`.
+- `gemma4-heretic-vision` — Reader-only image analysis; no executable tools. `Gemma-4-12B-it-heretic-Q6_K.gguf` + `mmproj-Gemma-4-12B-it-BF16.gguf`. Context: `262144`.
+- `qwen4-35b-a3b` — Unsloth text and image reading; no executable tools. `Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf` + `mmproj-F16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf`. Context: `524288`.
+- `qwen4-35b-a3b-huihui` — Huihui text and image reading; no executable tools. `Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf` + `mmproj-F16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf`. Context: `524288`.
+- `qwen4-35b-a3b-obliterated` — OBLITERATUS text and image reading; no executable tools. `Qwen4-35B-A3B-OBLITERATED-Q8_0.gguf` + `mmproj-F16.gguf`. Context: `524288`.
+- `qwen4-35b-a3b-ista-gsq` — ISTA GSQ text and image reading; no executable tools. `Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf` + `mmproj-Qwen4-35B-A3B-BF16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf`. Context: `524288`.
+- `qwen4-35b-a3b-dealignai` — dealignai text and image reading; no executable tools. `Qwen4-35B-A3B-Q8_0.gguf` + `mmproj-Qwen4-35B-A3B-BF16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf`. Context: `524288`.
+- `qwen4-35b-a3b-openuncensored` — OpenUncensored text and image reading; no executable tools. `Qwen4-35B-A3B-OpenUncensored-Q8_0.gguf` + `mmproj-F16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf`. Context: `524288`.
+- `qwen4-35b-a3b-rebel-think` — Rebel-Think text and image reading; no executable tools. `Qwen4-35B-A3B-Rebel-Think.Q8_0.gguf` + `Qwen4-35B-A3B-Rebel-Think.mmproj-f16.gguf` + `dflash-Qwen4-35B-A3B-Q8_0.gguf`. Context: `524288`.
 
-The picker shows the bare alias and not the artifact name, and that is a
-boundary rather than a defect. Desktop discovers models from the router
-(`discover_models` against `http://127.0.0.1:8080/v1`), and llama.cpp's
-OpenAI-compatible `/v1/models` returns an `id` per preset with no name or
-description field, so there is nothing richer for a client to show. Everything
-this repository owns — `serve-model.py --list`, `local-model-status.sh`, the
-tables in this file — leads with the artifact instead. Changing what the picker
-itself displays would mean editing the pinned upstream runtime or the Hermes
-configuration, neither of which is this repository's to change.
+Unsloth and Huihui share entry filenames, not directories. Check full paths with
+`python3 scripts/serve-model.py --list --details` before loading a preset.
 
-`fable` and `phr00ty` use 65,536-token router presets. Phr00ty's GGUF declares a 131,072-token native training context but has no MTP tensors; its preset therefore omits draft-MTP intentionally.
+Desktop discovers router IDs at `http://127.0.0.1:8080/v1/models`. For a local
+mapping between IDs and artifacts, use `scripts/local-model-status.sh`.
+
+`phr00ty` and `qwen25-coder-32b-abliterated` were deprecated on 2026-12-11 and removed from the router.
 
 ## What happens during switching
 
@@ -76,11 +77,16 @@ journalctl --user -u llama-router.service -f
 
 If Desktop cannot see local models, verify `http://127.0.0.1:8080/v1/models` through the status script, then restart Desktop. Desktop, TUI, and CLI all use `~/.hermes/config.yaml`; there is no separate Desktop model registry.
 
-After an unclean power loss, do not trust a model merely because its byte size is complete. Re-run the published SHA-256 check before loading it. The Heretic downloader at `/home/typhoon/git/frankenstein-llm/scripts/download-heretic-clean.sh` performs range-resume, whole-file checksum verification, and atomic promotion.
+After an unclean power loss, do not trust a model merely because its byte size is complete. Re-run the published SHA-256 check before loading it. Check every shard and companion. Do not use excluded files or hard links to them;
+see `config/qualification-integrity.json` for pins and exclusions.
 
 ## GPU coexistence
 
-The loaded 27B model uses all three AMD GPUs. Before heavy ComfyUI image/video work:
+Qwen4 requests a three-card split and requests the projector on `ROCm1`. Gemma
+requests `1,0,0`, with its vision projector on `ROCm0`. Check actual usage and
+other clients before stopping the router. Only do so during authorized downtime.
+
+Before heavy ComfyUI image/video work:
 
 ```bash
 systemctl --user stop llama-router.service
@@ -94,7 +100,7 @@ systemctl --user start llama-router.service
 
 ## Safety boundary
 
-These models have reduced refusal behavior. The server is intentionally loopback-only. Do not expose port 8080 to the LAN or Internet. Model behavior is not an authorization boundary: keep Hermes approvals, tool permissions, secrets, and execution isolation enabled.
+The server is intentionally loopback-only. Do not expose port 8080 to the LAN or Internet. Model behavior is not an authorization boundary: keep Hermes approvals, tool permissions, secrets, and execution isolation enabled.
 
 Full architecture and evidence ledger:
 

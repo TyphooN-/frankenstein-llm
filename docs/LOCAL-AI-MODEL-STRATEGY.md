@@ -144,6 +144,8 @@ Decision: queue one Q6_K download and controlled A/B after the active GLM transf
 
 Decision (updated 2026-09-02): the gap this model fills is now named, so it is promoted from "do not download" to the qualification backlog — **adopt the official model, keep Qwen2.5 Coder for FIM, and watch the abliterated variant only**. It still does not enter a download queue until per-file sizes and SHA-256 digests are collected independently and the Q3 fit is checked against KV overhead, and it is promoted over `heretic` only on local A/B evidence. Details and links: `docs/CANDIDATE-MODEL-REVIEW-2026-09-02.md`.
 
+**Superseded 2026-12-13:** Qwen2.5 Coder 7B is retired. The earlier decision to keep it for editor completion no longer applies.
+
 #### Devstral Small 2
 
 - Strong compact agentic software-engineering model.

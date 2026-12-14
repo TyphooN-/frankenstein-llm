@@ -648,6 +648,38 @@ def measured_override(alias: str, preset: dict, record: dict, policy: dict) -> N
         + f": {entry.get('method', 'no method recorded')}")
 
 
+def operator_split(alias: str, record: dict, policy: dict, count: int) -> None:
+    """Record a split the operator chose over the proposal, on the same terms.
+
+    The proposal is derived from upper bounds and a preference order. Some
+    presets are placed by a decision instead: a split that was loaded and
+    measured, or a request to spread a model over every card. Like a measured
+    residency, a decision is only honoured while the context it names is the
+    preset's context, so editing ``ctx-size`` retires it and the comparison
+    with the proposal fails loudly again. The proposal is never replaced; the
+    decision is recorded beside it so a reader sees both.
+    """
+    entry = (policy.get("operator_splits") or {}).get(alias)
+    if not isinstance(entry, dict):
+        return
+    split, context, reason = entry.get("split"), entry.get("context"), entry.get("reason")
+    if (not isinstance(split, list) or len(split) != count
+            or any(type(value) is not int or value < 0 for value in split)
+            or not any(split) or type(context) is not int
+            or not isinstance(reason, str) or not reason.strip()):
+        record["notes"].append(f"operator split for {alias} is malformed and was ignored")
+        return
+    if context != record.get("context"):
+        record["notes"].append(
+            f"operator split was decided at context {context}, but this preset is "
+            f"configured for {record.get('context')}; the proposal applies")
+        return
+    record["operator_split"] = list(split)
+    record["notes"].append(
+        f"operator split {','.join(str(value) for value in split)} decided "
+        f"{entry.get('decided_at', 'on an unrecorded date')}: {reason.strip()}")
+
+
 def evaluate_preset(alias: str, preset: dict, rows: list[dict], policy: dict) -> dict:
     """Size one preset and place it, projector included.
 
@@ -663,6 +695,7 @@ def evaluate_preset(alias: str, preset: dict, rows: list[dict], policy: dict) ->
     record["proposal"] = propose(record.get("required_bytes"), rows, policy,
                                  pinned_bytes(record))
     charge_projector(record, record["proposal"], margin)
+    operator_split(alias, record, policy, len(rows))
     return record
 
 
@@ -714,7 +747,9 @@ def format_models(report: list[dict]) -> str:
             verdict = "DOES NOT FIT"
         current = record.get("configured_split")
         proposed = proposal.get("split")
-        lines.append(f"    configured {current}  proposed {proposed}  [{verdict}]")
+        decided = record.get("operator_split")
+        lines.append(f"    configured {current}  proposed {proposed}"
+                     + (f"  operator {decided}" if decided else "") + f"  [{verdict}]")
         projected = proposal.get("projected_bytes") or {}
         if projected:
             lines.append("    projected " + "  ".join(

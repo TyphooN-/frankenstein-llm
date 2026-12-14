@@ -17,27 +17,6 @@ OUT = ROOT / "download-queue.json"
 # key, capability, repository, destination directory, file selector, notes
 SELECTION = [
     (
-        "embedding-qwen3-8b-q6k",
-        "embeddings",
-        "Qwen/Qwen3-Embedding-8B-GGUF",
-        MODELS / "embedding",
-        ["Qwen3-Embedding-8B-Q6_K.gguf"],
-        "Official Qwen GGUF. Served by the existing stable llama.cpp with "
-        "--embedding --pooling last. Q6_K keeps 4096-dim quality while leaving "
-        "room to co-reside with the reranker.",
-    ),
-    (
-        "reranker-qwen3-8b-source",
-        "reranking",
-        "Qwen/Qwen3-Reranker-8B",
-        MODELS / "reranker-src" / "Qwen3-Reranker-8B",
-        None,  # complete snapshot minus .gitattributes
-        "Publisher safetensors snapshot. Qwen ships no reranker GGUF and community "
-        "conversions commonly drop cls.output.weight and score garbage, so the GGUF "
-        "is produced locally by llama.cpp convert_hf_to_gguf.py, which detects "
-        "Qwen3-Reranker, keeps the classifier head and sets pooling_type=RANK.",
-    ),
-    (
         "ocr-hunyuanocr-bf16",
         "ocr",
         "ggml-org/HunyuanOCR-GGUF",
@@ -46,24 +25,6 @@ SELECTION = [
         "First-party ggml-org conversion, so llama.cpp mtmd support is authoritative "
         "rather than inferred. 1B class: bf16 costs little and avoids quantisation "
         "damage on dense-layout character recognition.",
-    ),
-    (
-        "asr-qwen3-1.7b-hf",
-        "asr",
-        "Qwen/Qwen3-ASR-1.7B-hf",
-        MODELS / "asr" / "Qwen3-ASR-1.7B-hf",
-        None,
-        "Transformers-native snapshot. Runs in a dedicated ROCm venv; there is no "
-        "llama.cpp path for this architecture.",
-    ),
-    (
-        "tts-qwen3-12hz-1.7b-base",
-        "tts",
-        "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
-        MODELS / "tts" / "Qwen3-TTS-12Hz-1.7B-Base",
-        None,
-        "Complete snapshot including the bundled speech_tokenizer/ codec, so the "
-        "separate Qwen3-TTS-Tokenizer-12Hz repository is not required.",
     ),
     (
         "music-acestep-1.5-turbo-aio",
@@ -87,16 +48,6 @@ SELECTION = [
         "bf16 weights chosen deliberately: gfx1030 is RDNA2 and has no FP8/FP4/INT8 "
         "tensor acceleration, so the int8_convrot and nvfp4 variants would add "
         "conversion risk without a speed win.",
-    ),
-    (
-        "fim-qwen2.5-coder-7b-q8",
-        "fim",
-        "ggml-org/Qwen2.5-Coder-7B-Q8_0-GGUF",
-        MODELS / "fim",
-        ["qwen2.5-coder-7b-q8_0.gguf"],
-        "Exactly the artifact the installed llama-server blesses via "
-        "--fim-qwen-7b-default, so /infill prefix/suffix/middle tokens are known good "
-        "rather than assumed.",
     ),
 ]
 

@@ -331,25 +331,17 @@ fn model_list(root: &std::path::Path) -> std::result::Result<String, String> {
 
     let mut rows = Vec::new();
     for (alias, preset) in &presets {
-        let mut names = Vec::new();
-        if let Some(model) = preset.get("model") {
-            names.push(
-                std::path::Path::new(model)
+        let names: Vec<_> = ["model", "mmproj", "model-draft"]
+            .into_iter()
+            .filter_map(|key| preset.get(key))
+            .filter(|path| !path.is_empty())
+            .map(|path| {
+                Path::new(path)
                     .file_name()
                     .and_then(|s| s.to_str())
-                    .unwrap_or(model)
-                    .to_string(),
-            );
-        }
-        if let Some(mmproj) = preset.get("mmproj") {
-            names.push(
-                std::path::Path::new(mmproj)
-                    .file_name()
-                    .and_then(|s| s.to_str())
-                    .unwrap_or(mmproj)
-                    .to_string(),
-            );
-        }
+                    .unwrap_or(path)
+            })
+            .collect();
         let identity = if names.is_empty() {
             "not a configured preset".to_string()
         } else {

@@ -162,7 +162,13 @@ fn plan_describes_every_check_from_the_manifest_alone() {
     assert_eq!(stderr(&output), "");
     let plan = stdout_json(&output);
     assert_eq!(plan["mode"], "plan");
-    assert_eq!(plan["manifest"]["total_bytes"], 9);
+    assert_eq!(plan["schema"], "frankenctl-artifact-verification-plan/2");
+    assert_eq!(plan["sources"].as_array().unwrap().len(), 1);
+    assert_eq!(plan["sources"][0]["total_bytes"], 9);
+    assert_eq!(
+        plan["writer_locks_run_takes"],
+        json!([path.with_extension("lock")])
+    );
     assert_eq!(plan["selection"]["files"], 2);
     assert_eq!(plan["selection"]["publisher_sha256_files"], 1);
     assert_eq!(plan["selection"]["size_only_files"], 1);
@@ -178,6 +184,8 @@ fn plan_describes_every_check_from_the_manifest_alone() {
 #[test]
 fn run_verifies_published_digests_and_labels_size_only_files() {
     let scratch = Scratch::new("run-ok");
+    // Pre-existing coordination file keeps the snapshot a strict no-mutation check.
+    let lock = scratch.write("queue.lock", b"");
     let weights = scratch.write("models/model.gguf", b"tiny weights");
     let config = scratch.write("models/config.json", b"{}");
     let path = scratch.manifest(
@@ -214,14 +222,17 @@ fn run_verifies_published_digests_and_labels_size_only_files() {
     );
     assert_eq!(results[1]["outcome"], "size-only-no-published-hash");
     assert!(results[1]["expected_sha256"].is_null());
-    let not_performed = report["not_performed"].as_array().unwrap();
-    for duty in ["download", "completion-stamp lookup"] {
-        assert!(not_performed.iter().any(|v| v == duty), "{duty}");
-    }
-    assert!(not_performed.iter().any(|v| v
-        .as_str()
-        .unwrap()
-        .starts_with("download-lock coordination")));
+    assert_eq!(report["schema"], "frankenctl-artifact-verification-run/2");
+    assert_eq!(report["writer_locks"]["required"], json!([lock]));
+    assert_eq!(report["writer_locks"]["taken"], json!([lock]));
+    assert_eq!(report["writer_locks"].get("refused"), Some(&Value::Null));
+    assert_eq!(report["not_performed"], json!([
+        "download or transfer of any byte",
+        "repair, deletion, rename or promotion of any artifact",
+        "model admission, readiness or functional qualification",
+        "completion-stamp or recorded-status lookup: every verdict comes from bytes read in this run",
+        "examination of loaded model files declared unverifiable or unaccounted: they are listed, not read",
+    ]));
     assert_eq!(
         snapshot(scratch.path()),
         before,
@@ -456,11 +467,22 @@ fn plan_ingests_every_tracked_download_queue_manifest_exactly() {
         })
         .collect();
     queues.sort();
-    assert!(queues.len() >= 5, "{queues:?}");
+    let mut empty = Vec::new();
+    let mut active = 0;
 
     for queue_path in &queues {
         let raw: Value = serde_json::from_slice(&fs::read(queue_path).unwrap()).unwrap();
         let output = frankenctl(&["verify", "plan", "--manifest", queue_path.to_str().unwrap()]);
+        assert_eq!(raw["schema"], "hermes-hf-artifact-queue/1");
+        if raw["artifacts"].as_array().unwrap().is_empty() {
+            empty.push(queue_path.file_name().unwrap().to_str().unwrap());
+            assert_eq!(raw["total_bytes"], 0);
+            assert_eq!(output.status.code(), Some(65));
+            assert!(output.stdout.is_empty());
+            assert!(stderr(&output).contains("$.artifacts: must list at least one entry"));
+            continue;
+        }
+        active += 1;
         assert_eq!(
             output.status.code(),
             Some(0),
@@ -469,7 +491,13 @@ fn plan_ingests_every_tracked_download_queue_manifest_exactly() {
             stderr(&output)
         );
         let plan = stdout_json(&output);
-        assert_eq!(plan["manifest"]["total_bytes"], raw["total_bytes"]);
+        assert_eq!(plan["schema"], "frankenctl-artifact-verification-plan/2");
+        assert_eq!(plan["sources"].as_array().unwrap().len(), 1);
+        assert_eq!(plan["sources"][0]["total_bytes"], raw["total_bytes"]);
+        assert_eq!(
+            plan["writer_locks_run_takes"],
+            json!([queue_path.with_extension("lock")])
+        );
         let wanted = raw["artifacts"].as_array().unwrap();
         let planned = plan["artifacts"].as_array().unwrap();
         assert_eq!(planned.len(), wanted.len());
@@ -502,4 +530,13 @@ fn plan_ingests_every_tracked_download_queue_manifest_exactly() {
         assert_eq!(plan["selection"]["publisher_sha256_files"], hashed);
         assert_eq!(plan["selection"]["size_only_files"], size_only);
     }
+    assert!(active >= 5, "{queues:?}");
+    assert_eq!(
+        empty,
+        [
+            "download-queue-candidates-llm-2026-09-29.json",
+            "download-queue-restore-router.json",
+            "download-queue-slot-deepseek-v4.1-flash.json",
+        ]
+    );
 }

@@ -223,13 +223,27 @@ class LateConflictIntegrationTests(unittest.TestCase):
 class PrivilegeProfileTests(unittest.TestCase):
     """A preset policy refuses tools to must never be sent a tools payload."""
 
-    def test_incumbent_chat_presets_are_still_judged_on_tool_use(self):
-        for model in ("ridge", "heretic", "obliterated", "fable", "phr00ty"):
-            with self.subTest(model=model):
-                self.assertEqual(module.CORE_CHECKS, module.checks_for(model))
+    def test_only_an_explicit_tool_grant_selects_the_full_contract(self):
+        with patch.object(module, 'tool_grant_allowed_for_preset', return_value=True):
+            self.assertEqual(module.CORE_CHECKS, module.checks_for('allowed'))
+            self.assertIn('tool_call', module.checks_for('allowed'))
 
-    def test_the_repository_agent_candidate_keeps_the_tool_contract(self):
-        self.assertIn("tool_call", module.checks_for("qwen3-coder-next"))
+    def test_retired_coder_and_chat_presets_have_no_tool_grant(self):
+        for model in ('ridge', 'heretic', 'obliterated', 'fable', 'qwen3-coder-next'):
+            with self.subTest(model=model):
+                self.assertIsNone(module.candidate_policy.privilege_for_preset(model))
+                self.assertNotIn('tool_call', module.checks_for(model))
+
+    def test_qwen4_chat_presets_are_explicitly_low_privilege(self):
+        policy = module.candidate_policy
+        for model in ('qwen4-35b-a3b', 'qwen4-35b-a3b-ista-gsq',
+                      'qwen4-35b-a3b-huihui', 'qwen4-35b-a3b-obliterated',
+                      'qwen4-35b-a3b-dealignai', 'qwen4-35b-a3b-rebel-think',
+                      'qwen4-35b-a3b-openuncensored'):
+            with self.subTest(model=model):
+                self.assertEqual(policy.PRIVILEGE_LOW, policy.privilege_for_preset(model))
+                self.assertEqual(module.READER_CHECKS, module.checks_for(model))
+                self.assertFalse(policy.tool_grant_allowed_for_preset(model))
 
     def test_the_low_privilege_candidate_is_never_offered_tools(self):
         for model in ("gemma4-heretic", "gemma4-heretic-vision"):
@@ -299,18 +313,17 @@ class PrivilegeProfileTests(unittest.TestCase):
 class ModelCoverageTests(unittest.TestCase):
     """The presets this gate qualifies must exist in the router preset file."""
 
-    PRESETS = Path("/home/typhoon/git/frankenstein-llm/llama-models.ini").read_text()
+    PRESETS = (module.ROOT / "llama-models.ini").read_text()
 
     def test_every_gated_preset_is_declared(self):
         for model in list(module.CHAT_MODELS) + list(module.VISION_MODELS):
             with self.subTest(model=model):
                 self.assertIn(f"[{model}]", self.PRESETS)
 
-    def test_the_fim_preset_is_not_displaced_by_the_coder_candidate(self):
-        # Qwen3-Coder-Next is a repository-agent candidate, not a completion
-        # model. Losing the FIM preset would silently remove /infill coverage.
-        self.assertIn("[qwen25-coder-7b-fim]", self.PRESETS)
-        self.assertIn("[qwen3-coder-next]", self.PRESETS)
+    def test_retired_coders_are_not_router_presets(self):
+        self.assertNotIn("[qwen25-coder-7b-fim]", self.PRESETS)
+        self.assertNotIn("[qwen3-coder-next]", self.PRESETS)
+        self.assertNotIn("qwen25-coder-7b-fim", module.CHAT_MODELS)
 
 
 class ReleaseAccountingTests(unittest.TestCase):

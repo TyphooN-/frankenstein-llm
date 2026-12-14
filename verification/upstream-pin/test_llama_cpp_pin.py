@@ -279,18 +279,18 @@ class RuntimePathTests(unittest.TestCase):
                 self.assertIn(expected, exec_lines[0])
 
     def test_launcher_scripts_default_to_the_submodule_build(self):
-        # convert_qwen3_reranker_gguf.sh reaches the binary through $LLAMA_SRC, so
-        # assert the two halves rather than one literal absolute path: the script
-        # names the tracked submodule, and it runs the binary out of that build.
+        # A shell launcher can reach the binary through a variable, so assert the
+        # two halves rather than one literal absolute path: the script names the
+        # tracked submodule, and it runs the binary out of that build. A preset
+        # wrapper is checked through the plan serve-model.py prints instead.
         for relative, binary in (
-            ("scripts/serve-ridge.sh", "llama-server"),
+            ("scripts/serve-qwen4-35b-a3b.sh", "llama-server"),
             ("verification/local-coverage-foundation/validators/run_probe_server.sh", "llama-server"),
             ("verification/local-coverage-foundation/validators/run_vision_probe_server.sh", "llama-server"),
-            ("verification/local-coverage-foundation/scripts/convert_qwen3_reranker_gguf.sh", "llama-quantize"),
         ):
             with self.subTest(script=relative):
                 text = (REPO / relative).read_text()
-                if relative == "scripts/serve-ridge.sh":
+                if relative == "scripts/serve-qwen4-35b-a3b.sh":
                     plan = json.loads(subprocess.check_output(
                         ["bash", str(REPO / relative)], text=True))
                     self.assertTrue(plan["plan_only"])

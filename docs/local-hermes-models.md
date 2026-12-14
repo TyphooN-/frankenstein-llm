@@ -2,7 +2,10 @@
 
 Last updated: 2026-09-06
 
-This is the source-of-truth ledger for local LLMs on `frankenstein`. It records verified state, model-selection reasoning, operating commands, and unfinished work.
+> **Historical record.** These examples and aliases describe the earlier
+> deployment. Do not run the archived commands against the current router.
+> See [current presets](reference/CONFIGURATION.md#aliases) and the
+> [operator guide](MODEL-RUNS.md) for supported workflows.
 
 ## Goal
 
@@ -74,6 +77,8 @@ They optimize different objectives:
 
 ### Phr00tyMix v4 - prose-first unrestricted writer
 
+**Deprecated 2026-12-11.** The operator retired this model: the `phr00ty` alias was removed from the router and Hermes. The weights stay on disk until the operator asks for deletion.
+
 - Source: https://huggingface.co/Phr00t/Phr00tyMix-v4-32B-GGUF
 - File: `/home/typhoon/git/frankenstein-llm/models/Phr00tyMix-v4-32B-imat-Q6_K.gguf`.
 - Expected SHA-256: `056fc85cb1f0873e90ddae4f6f747fbc4ce3ebf41fad15bfdc2a7e66e2af1700`.
@@ -104,11 +109,9 @@ Preset: `/home/typhoon/git/frankenstein-llm/llama-models.ini`
 
 Service: `llama-router.service`
 
-The router publishes chat aliases `ridge`, `heretic`, `obliterated`,
-`obliterated-vision`, `fable`, `phr00ty`, `qwen3-coder-next`, `gemma4-heretic`,
-and `gemma4-heretic-vision`, plus sidecar-oriented presets for embeddings,
-reranking, and FIM. Chat switching uses `--models-max 1` so a new large chat
-model evicts the previous one. The first prompt after a switch waits for load.
+The current [model guide](USER-GUIDE.md#picking-a-model) lists the Gemma 4
+and Qwen4 presets. Chat switching uses `--models-max 1`: loading a new model
+evicts the previous one, so the first prompt after a switch waits for load.
 
 Capability qualification for sidecars and specialists is in
 `docs/CANDIDATE-STATUS-2026-09-06.md`. Do not infer that every listed preset is
@@ -127,7 +130,6 @@ Select inside CLI/TUI/Desktop:
 /model obliterated
 /model ridge
 /model fable
-/model phr00ty
 ```
 
 The normal `/model` picker should also list all router-discovered models. Prefer a fresh session when changing model families; switching a long cloud-model conversation midstream gives the local model a history created under different hidden assumptions.
@@ -228,7 +230,7 @@ Full evidence and acceptance gates are in `docs/LOCAL-AI-MODEL-STRATEGY.md`.
 | Desktop packaged build | Done: Electron 40.10.2 Linux unpacked app and launcher entry verified |
 | Desktop launch | Done: packaged Wayland window mapped in Hyprland and rendered Skills Hub without fatal overlay |
 | Desktop picker visual confirmation | Done; packaged Desktop visibly listed the original five aliases under `LOCAL LLAMA.CPP ROUTER` |
-| Additional router presets (vision, Coder-Next, Gemma-4, embedding, reranker, FIM) | Present in `llama-models.ini`; qualification is per capability in `docs/CANDIDATE-STATUS-2026-09-06.md` |
+| Additional router presets | See the [current model guide](USER-GUIDE.md#picking-a-model); the former Qwen3 and Qwen2.5 completion presets are retired. |
 | Fable/Phr00ty download and checksum | Done; both complete files matched their publisher SHA-256 values before atomic promotion |
 | Fable/Phr00ty direct API and Hermes acceptance | Done; direct deterministic completion passed and each Hermes alias completed one API call through the custom provider |
 | ZFS post-outage scrub | Done; 0B repaired, 0 errors, zero device counters, no known data errors |
@@ -240,7 +242,6 @@ Full evidence and acceptance gates are in `docs/LOCAL-AI-MODEL-STRATEGY.md`.
 - `llama-models.ini`: router presets.
 - `scripts/download-uncensored-models.sh`: resumable downloads plus SHA-256 verification.
 - `scripts/download-heretic-clean.sh`: crash-recovery download with range resume, full SHA-256 gate, and atomic promotion.
-- `scripts/download-writing-models.sh`: resumable Fable/Phr00ty downloads with publisher SHA-256 gates and atomic promotion.
 - `scripts/verify-router-models.py`: deterministic direct-router acceptance suite.
 - `scripts/verify-hermes-models.sh`: deterministic Hermes alias acceptance suite.
 - `scripts/local-model-status.sh`: health and model-state inspection.

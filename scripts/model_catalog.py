@@ -1,21 +1,11 @@
 #!/usr/bin/env python3
 """One repository-owned way to name a local model in output.
 
-A model's identity here is the weight file the runtime actually opens, so every
-display starts from the GGUF filename on disk. The catalog's ``source`` is a
-different fact: the publisher's name for the release those bytes came from. The
-``heretic`` preset is why the two are kept apart. Its artifact is
-``RVN-Q6_K-multilingual-mtp.gguf`` while its upstream release is published as
-``Qwen3.8-27B-Heretic-Abliterated-Uncensored``, so a listing that prints only
-the source names a file that exists nowhere on this disk, and one that prints
-only the alias names nothing an operator can check against ``llama-models.ini``.
-
-Aliases still work everywhere they worked before -- commands, the API and the
-INI all still take ``heretic`` -- but they no longer lead a display. A short
-handle is a compatibility affordance, not an identity: it tells an operator
-nothing they can check against the disk, and two different weight files could
-wear the same one. Displays therefore read
-``<artifact> (<intended use>)  [compatibility alias: <handle>]``.
+Listings lead with the configured GGUF filenames, not an alias or publisher
+release name. A shared basename does not imply shared bytes: Unsloth and
+Huihui use different directories for their Qwen4 first shards. Show the
+intended use and compatibility alias alongside the names; use --list --details
+for exact paths and provenance, and the integrity pins for byte identity.
 """
 from __future__ import annotations
 
@@ -64,15 +54,13 @@ def load_catalog(path=CATALOG) -> dict[str, dict[str, str]]:
 
 
 def artifacts(preset: dict) -> list[str]:
-    """The weight filenames a preset loads, in the order llama-server takes them."""
-    names = [Path(preset["model"]).name] if preset.get("model") else []
-    if preset.get("mmproj"):
-        names.append(Path(preset["mmproj"]).name)
-    return names
+    """Configured entry filenames, followed by the projector and draft if used."""
+    return [Path(preset[key]).name for key in ("model", "mmproj", "model-draft")
+            if preset.get(key)]
 
 
 def identity(preset: dict) -> str:
-    """The full artifact filenames, projector included.
+    """The configured artifact filenames, including any projector and draft.
 
     A vision preset shares its weight file with the text-only sibling it was
     derived from, so the projector is the only thing that tells the two listing
@@ -115,7 +103,7 @@ def labelled(alias: str, registry: dict, catalog: dict) -> str:
 def listing_line(alias: str, preset: dict, catalog: dict, width: int = 0) -> str:
     """One ``artifacts (intended use)  [compatibility alias: x]`` row.
 
-    The engineering identity leads. An alias like ``heretic`` names nothing an
+    The engineering identity leads. An alias like ``gemma4-heretic`` names nothing an
     operator can check against the disk, so it is demoted to what it actually
     is: a short compatibility handle the command line and the API still accept.
     ``width`` pads the identity so the alias tags line up.

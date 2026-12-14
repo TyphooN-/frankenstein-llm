@@ -1,44 +1,4 @@
 {
-  "ridge": {
-    "source": "Qwen3.8-27B-Ridge 3.7bpw",
-    "purpose": "General chat and compressed baseline"
-  },
-  "heretic": {
-    "source": "Qwen3.8-27B-Heretic-Abliterated-Uncensored Q6_K",
-    "purpose": "General-purpose Hermes agent and tool use"
-  },
-  "obliterated": {
-    "source": "Qwen3.8-27B-OBLITERATED Q6_K",
-    "purpose": "General chat and tool use with reduced refusal behavior"
-  },
-  "obliterated-vision": {
-    "source": "Qwen3.8-27B-OBLITERATED Q6_K with its BF16 projector",
-    "purpose": "Image understanding and visual reasoning"
-  },
-  "fable": {
-    "source": "Qwen3.6-27B-Fable-Fus-711-UnHeretic-NM-DAU-NEO-MAX-NEO-AMD-MTP Q6_K",
-    "purpose": "Creative writing and long-form fiction"
-  },
-  "phr00ty": {
-    "source": "Phr00tyMix-v4-32B imat Q6_K",
-    "purpose": "Roleplay, dialogue and prose"
-  },
-  "qwen3-embedding-8b": {
-    "source": "Qwen3-Embedding-8B Q6_K",
-    "purpose": "Text embeddings and semantic retrieval"
-  },
-  "qwen3-reranker-8b": {
-    "source": "Qwen3-Reranker-8B Q6_K",
-    "purpose": "Ranking retrieved documents for RAG"
-  },
-  "qwen25-coder-7b-fim": {
-    "source": "Qwen2.5-Coder-7B Q8_0",
-    "purpose": "Fill-in-the-middle code completion"
-  },
-  "qwen3-coder-next": {
-    "source": "Qwen3-Coder-Next Q4_K_M",
-    "purpose": "Coding and repository-agent work"
-  },
   "gemma4-heretic": {
     "source": "Gemma-4-12B-it-Heretic Q6_K",
     "purpose": "Reader-only text analysis; no executable tools"
@@ -47,72 +7,32 @@
     "source": "Gemma-4-12B-it-Heretic Q6_K with its BF16 projector",
     "purpose": "Reader-only image analysis; no executable tools"
   },
-  "signal": {
-    "source": "AgentionAI Signal-3.8-27B AP-Q6_K (Qwen3.8-27B fine-tune, token-efficient)",
-    "purpose": "Fast chat and coding; 57% fewer answer tokens than base, <half wall time"
+  "qwen4-35b-a3b": {
+    "source": "unsloth/Qwen4-35B-A3B-GGUF UD-Q6_K @3260a77d6f",
+    "purpose": "Unsloth text and image reading; no executable tools"
   },
-  "qwopus": {
-    "source": "Jackrong Qwopus3.8-27B-Flash Q5_K_M (Qwen3.8-27B fine-tune, MTP head)",
-    "purpose": "Agentic coding and tool use; self-speculative decoding, 262K context"
+  "qwen4-35b-a3b-huihui": {
+    "source": "huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF unsloth/UD-Q6_K @c0b9905585",
+    "purpose": "Huihui text and image reading; no executable tools"
   },
-  "nex": {
-    "source": "Nex-Agi Nex-N2.5-mini i1-Q6_K (35B MoE, 8 active, 262K context)",
-    "purpose": "Agentic, computer-use, and tool-calling; 3B active params for fast inference"
+  "qwen4-35b-a3b-obliterated": {
+    "source": "OBLITERATUS/Qwen4-35B-A3B-OBLITERATED Q8_0 @f0e908ccd7",
+    "purpose": "OBLITERATUS text and image reading; no executable tools"
   },
-  "qwen38-coder": {
-    "source": "ISTA-DASLab Qwen3.8-Flash-Next GSQ-RCO Coder IQ1_M (qwen4exp MoE, 256 of 512 experts kept, n-gram table on CPU)",
-    "purpose": "Candidate coding and agentic model; not yet gate-qualified"
+  "qwen4-35b-a3b-ista-gsq": {
+    "source": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF IQ3_S @5ad37d0645",
+    "purpose": "ISTA GSQ text and image reading; no executable tools"
   },
-  "mindmeld-27b": {
-    "source": "nightmedia Qwen3.8-27B MindMeld i1-Q6_K (mradermacher)",
-    "purpose": "Candidate from the 2026-09-29 intake; not yet gate-qualified"
+  "qwen4-35b-a3b-dealignai": {
+    "source": "dealignai/Qwen4-35B-A3B-UNCENSORED-GGUF Q8_0 @0f8c3565ae",
+    "purpose": "dealignai text and image reading; no executable tools"
   },
-  "cyber-ornith-9b": {
-    "source": "DuoNeural Cyber-Ornith-1.5-9B OBLITERATED i1-Q6_K (mradermacher)",
-    "purpose": "Candidate from the 2026-09-29 intake; not yet gate-qualified"
+  "qwen4-35b-a3b-openuncensored": {
+    "source": "OpenUncensored/Qwen4-35B-A3B-Uncensored @0b86787a33 (local Q8_0 conversion)",
+    "purpose": "OpenUncensored text and image reading; no executable tools"
   },
-  "swift15-27b": {
-    "source": "ukisai Swift 1.5 Qwen3.8-27B GSQ-RCO IQ3_S with MTP head",
-    "purpose": "Candidate from the 2026-09-29 intake; not yet gate-qualified"
-  },
-  "qwen35-9b-abliterated": {
-    "source": "lukey03 Qwen3.5-9B abliterated Q4_K_M (text only)",
-    "purpose": "Candidate from the 2026-09-29 intake; not yet gate-qualified"
-  },
-  "cyber-frost-38": {
-    "source": "freakyskittle CYBER-FROST-3.8 Q2_K (qwen4exp ~180B, n-gram table on CPU)",
-    "purpose": "Candidate from the 2026-09-29 intake; not yet gate-qualified"
-  },
-  "qwen25-coder-32b-abliterated": {
-    "source": "Thaurock Qwen2.5-Coder-32B-Instruct abliterated Q6_K",
-    "purpose": "Candidate from the 2026-09-29 intake; not yet gate-qualified"
-  },
-  "penjing-27b": {
-    "source": "PollardWeights Penjing-27B Q6_K",
-    "purpose": "Candidate from the 2026-09-29 intake; not yet gate-qualified"
-  },
-  "qwen38-27b-ap": {
-    "source": "agentionai Qwen3.8-27B Agention Precision Q4_K_XL",
-    "purpose": "Candidate from the 2026-09-29 intake; not yet gate-qualified"
-  },
-  "genesis-27b": {
-    "source": "LuffyTheFox Qwen3.8-27B Uncensored Genesis Q8_K_P",
-    "purpose": "Candidate from the 2026-09-29 intake; not yet gate-qualified"
-  },
-  "distill-35b-a3b-abliterated": {
-    "source": "IsValorum Qwen3.8-35B-A3B Distill APEX-I-MiniPlus V2.1 abliterated",
-    "purpose": "Candidate from the 2026-09-29 intake; not yet gate-qualified"
-  },
-  "thinkingcap-27b": {
-    "source": "bottlecapai ThinkingCap-Qwen3.8-27B Q6_K",
-    "purpose": "Candidate from the 2026-09-29 intake; not yet gate-qualified"
-  },
-  "occamy-10": {
-    "source": "IsValorum Occamy-1.0 APEX-I-MiniPlus V2.1",
-    "purpose": "Candidate from the 2026-09-29 intake; not yet gate-qualified"
-  },
-  "qwopus-flash-v2-27b": {
-    "source": "Jackrong Qwopus3.8-27B-Flash-V2 i1-Q6_K (mradermacher)",
-    "purpose": "Candidate from the 2026-09-29 intake; not yet gate-qualified"
+  "qwen4-35b-a3b-rebel-think": {
+    "source": "mradermacher/Qwen4-35B-A3B-Rebel-Think-GGUF Q8_0 @6b90519e4d",
+    "purpose": "Rebel-Think text and image reading; no executable tools"
   }
 }

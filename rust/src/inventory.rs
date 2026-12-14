@@ -598,7 +598,7 @@ pub struct Consumer {
 
 /// Every model file the presets and sidecar environment files under `root` load.
 ///
-/// From `llama-models.ini`: each preset's `model` and `mmproj`. From every
+/// From `llama-models.ini`: each preset's `model`, `mmproj`, and `model-draft`. From every
 /// `services/sidecar-*.env`: `SIDECAR_MODEL`, and the value after `--mmproj` in
 /// `SIDECAR_EXTRA_ARGS`. Paths are compared exactly as written.
 pub fn consumers(root: &Path) -> Result<Vec<Consumer>, ManifestError> {
@@ -607,7 +607,7 @@ pub fn consumers(root: &Path) -> Result<Vec<Consumer>, ManifestError> {
     let presets =
         config::load_presets(&presets_path).map_err(|error| preset_error(&presets_path, error))?;
     for (alias, preset) in &presets {
-        for key in ["model", "mmproj"] {
+        for key in ["model", "mmproj", "model-draft"] {
             if let Some(value) = preset.get(key) {
                 paths
                     .entry(value.to_string())
@@ -1007,7 +1007,7 @@ mod tests {
         let scratch = Scratch::new("consumers");
         scratch.write(
             PRESETS,
-            "[*]\nctx-size = 4096\n\n[chat]\nmodel = /m/chat.gguf\n\n[vision]\nmodel = /m/chat.gguf\nmmproj = /m/mmproj.gguf\n",
+            "[*]\nctx-size = 4096\n\n[chat]\nmodel = /m/chat.gguf\nmodel-draft = /m/draft.gguf\n\n[vision]\nmodel = /m/chat.gguf\nmodel-draft = /m/draft.gguf\nmmproj = /m/mmproj.gguf\n",
         );
         scratch.write(
             "services/sidecar-ocr.env",
@@ -1024,6 +1024,7 @@ mod tests {
             paths,
             [
                 ("/m/chat.gguf".to_string(), 3),
+                ("/m/draft.gguf".to_string(), 2),
                 ("/m/mmproj.gguf".to_string(), 1),
                 ("/m/ocr-mmproj.gguf".to_string(), 1),
                 ("/m/ocr.gguf".to_string(), 1)
@@ -1035,6 +1036,13 @@ mod tests {
                 "llama-models.ini [chat] model",
                 "llama-models.ini [vision] model",
                 "services/sidecar-fim.env SIDECAR_MODEL"
+            ]
+        );
+        assert_eq!(
+            found[1].consumed_by,
+            [
+                "llama-models.ini [chat] model-draft",
+                "llama-models.ini [vision] model-draft"
             ]
         );
     }

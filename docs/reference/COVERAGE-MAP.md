@@ -10,8 +10,6 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`services/systemd/model-torrent-sidecars.timer`](../../services/systemd/model-torrent-sidecars.timer) | [Hourly automation](MODEL-TORRENT-SIDECARS.md#hourly-automation) |
 | [`verification/model-torrents/test_sidecars.py`](../../verification/model-torrents/test_sidecars.py) | [Model torrent workflow](MODEL-TORRENT-SIDECARS.md) |
 | [`config/gpu-placement.json`](../../config/gpu-placement.json) | [Reference](GPU-EXECUTION-AND-MODEL-LOADING.md) |
-| [`config/chat-templates/qwen2.5-tools.jinja`](../../config/chat-templates/qwen2.5-tools.jinja) | [Reference](CONFIGURATION.md#chat-templates) |
-| [`config/chat-templates/qwen3.8-27b-tools.jinja`](../../config/chat-templates/qwen3.8-27b-tools.jinja) | [Reference](CONFIGURATION.md#chat-templates) |
 | [`config/model-catalog.json`](../../config/model-catalog.json) | [Reference](../MODEL-RUNS.md) |
 | [`.gitignore`](../../.gitignore) | [Reference](ARCHITECTURE.md) |
 | [`.gitmodules`](../../.gitmodules) | [Reference](ARCHITECTURE.md) |
@@ -52,16 +50,11 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`docs/reference/MODEL-UPGRADE-SHORTLIST.md`](../../docs/reference/MODEL-UPGRADE-SHORTLIST.md) | [Reference](DEVELOPER-GUIDE.md) |
 | [`docs/reference/OPERATIONS.md`](../../docs/reference/OPERATIONS.md) | [Reference](DEVELOPER-GUIDE.md) |
 | [`docs/reference/TROUBLESHOOTING.md`](../../docs/reference/TROUBLESHOOTING.md) | [Reference](DEVELOPER-GUIDE.md) |
-| [`hermes-llamacpp-ridge.yaml`](../../hermes-llamacpp-ridge.yaml) | [Reference](CONFIGURATION.md) |
 | [`llama-models.ini`](../../llama-models.ini) | [Reference](CONFIGURATION.md) |
 | [`pytest.ini`](../../pytest.ini) | [Reference](CONFIGURATION.md) |
 | [`scripts/benchmark-model.sh`](../../scripts/benchmark-model.sh) | [Reference](../MODEL-RUNS.md) |
 | [`scripts/build-llama-cpp.sh`](../../scripts/build-llama-cpp.sh) | [Reference](OPERATIONS.md) |
 | [`scripts/build-model-bench.sh`](../../scripts/build-model-bench.sh) | [Reference](../MODEL-RUNS.md) |
-| [`scripts/download-heretic-clean.sh`](../../scripts/download-heretic-clean.sh) | [Reference](OPERATIONS.md) |
-| [`scripts/download-ridge.sh`](../../scripts/download-ridge.sh) | [Reference](OPERATIONS.md) |
-| [`scripts/download-uncensored-models.sh`](../../scripts/download-uncensored-models.sh) | [Reference](OPERATIONS.md) |
-| [`scripts/download-writing-models.sh`](../../scripts/download-writing-models.sh) | [Reference](OPERATIONS.md) |
 | [`scripts/gguf_header.py`](../../scripts/gguf_header.py) | [Reference](GPU-EXECUTION-AND-MODEL-LOADING.md) |
 | [`scripts/gpu_placement.py`](../../scripts/gpu_placement.py) | [Reference](GPU-EXECUTION-AND-MODEL-LOADING.md) |
 | [`scripts/gpu_vram.py`](../../scripts/gpu_vram.py) | [Reference](GPU-EXECUTION-AND-MODEL-LOADING.md) |
@@ -70,31 +63,13 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`scripts/model_catalog.py`](../../scripts/model_catalog.py) | [Reference](../MODEL-RUNS.md) |
 | [`scripts/model-runs.py`](../../scripts/model-runs.py) | [Reference](../MODEL-RUNS.md) |
 | [`scripts/qualify-models.sh`](../../scripts/qualify-models.sh) | [Reference](../MODEL-RUNS.md) |
-| [`scripts/redownload-heretic-after-crash.sh`](../../scripts/redownload-heretic-after-crash.sh) | [Reference](OPERATIONS.md) |
-| [`scripts/serve-fable.sh`](../../scripts/serve-fable.sh) | [Reference](../MODEL-RUNS.md) |
 | [`scripts/serve-gemma4-heretic-vision.sh`](../../scripts/serve-gemma4-heretic-vision.sh) | [Reference](../MODEL-RUNS.md) |
 | [`scripts/serve-gemma4-heretic.sh`](../../scripts/serve-gemma4-heretic.sh) | [Reference](../MODEL-RUNS.md) |
-| [`scripts/serve-heretic.sh`](../../scripts/serve-heretic.sh) | [Reference](../MODEL-RUNS.md) |
 | [`scripts/serve-model.py`](../../scripts/serve-model.py) | [Reference](../MODEL-RUNS.md) |
-| [`scripts/serve-nex.sh`](../../scripts/serve-nex.sh) | [Reference](../MODEL-RUNS.md) |
-| [`scripts/serve-obliterated-vision.sh`](../../scripts/serve-obliterated-vision.sh) | [Reference](../MODEL-RUNS.md) |
-| [`scripts/serve-obliterated.sh`](../../scripts/serve-obliterated.sh) | [Reference](../MODEL-RUNS.md) |
-| [`scripts/serve-phr00ty.sh`](../../scripts/serve-phr00ty.sh) | [Reference](../MODEL-RUNS.md) |
-| [`scripts/serve-qwen25-coder-7b-fim.sh`](../../scripts/serve-qwen25-coder-7b-fim.sh) | [Reference](../MODEL-RUNS.md) |
-| [`scripts/serve-qwen3-coder-next.sh`](../../scripts/serve-qwen3-coder-next.sh) | [Reference](../MODEL-RUNS.md) |
-| [`scripts/serve-qwen3-embedding-8b.sh`](../../scripts/serve-qwen3-embedding-8b.sh) | [Reference](../MODEL-RUNS.md) |
-| [`scripts/serve-qwen3-reranker-8b.sh`](../../scripts/serve-qwen3-reranker-8b.sh) | [Reference](../MODEL-RUNS.md) |
-| [`scripts/serve-qwopus.sh`](../../scripts/serve-qwopus.sh) | [Reference](../MODEL-RUNS.md) |
-| [`scripts/serve-ridge.sh`](../../scripts/serve-ridge.sh) | [Reference](../MODEL-RUNS.md) |
-| [`scripts/serve-signal.sh`](../../scripts/serve-signal.sh) | [Reference](../MODEL-RUNS.md) |
 | [`scripts/verify-hermes-models.sh`](../../scripts/verify-hermes-models.sh) | [Reference](OPERATIONS.md) |
 | [`scripts/verify-router-models.py`](../../scripts/verify-router-models.py) | [Reference](OPERATIONS.md) |
-| [`services/sidecar-embeddings.env`](../../services/sidecar-embeddings.env) | [Reference](CONFIGURATION.md) |
-| [`services/sidecar-fim.env`](../../services/sidecar-fim.env) | [Reference](CONFIGURATION.md) |
 | [`services/sidecar-ocr.env`](../../services/sidecar-ocr.env) | [Reference](CONFIGURATION.md) |
-| [`services/sidecar-reranker.env`](../../services/sidecar-reranker.env) | [Reference](CONFIGURATION.md) |
 | [`services/systemd/glm53flash-reverify.service`](../../services/systemd/glm53flash-reverify.service) | [Reference](CONFIGURATION.md) |
-| [`services/systemd/llama-ridge.service`](../../services/systemd/llama-ridge.service) | [Reference](CONFIGURATION.md) |
 | [`services/systemd/llama-router.service`](../../services/systemd/llama-router.service) | [Reference](CONFIGURATION.md) |
 | [`services/systemd/llama-sidecar@.service`](../../services/systemd/llama-sidecar@.service) | [Reference](CONFIGURATION.md) |
 | [`services/systemd/local-ai-computer-use-gate.service`](../../services/systemd/local-ai-computer-use-gate.service) | [Reference](CONFIGURATION.md) |
@@ -102,8 +77,6 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`services/systemd/local-ai-media-schema-gate.service`](../../services/systemd/local-ai-media-schema-gate.service) | [Reference](CONFIGURATION.md) |
 | [`services/systemd/local-ai-model-downloads.service`](../../services/systemd/local-ai-model-downloads.service) | [Reference](CONFIGURATION.md) |
 | [`services/systemd/local-ai-repo-agent-gate.service`](../../services/systemd/local-ai-repo-agent-gate.service) | [Reference](CONFIGURATION.md) |
-| [`services/systemd/local-ai-tts-gate.service`](../../services/systemd/local-ai-tts-gate.service) | [Reference](CONFIGURATION.md) |
-| [`services/systemd/obliterated-mmproj-download.service`](../../services/systemd/obliterated-mmproj-download.service) | [Reference](CONFIGURATION.md) |
 | [`upstream/llama-cpp.lock.json`](../../upstream/llama-cpp.lock.json) | [Reference](CONFIGURATION.md) |
 | [`verification/OBLITERATUS-CATALOG-ASSESSMENT-2026-08-31.md`](../../verification/OBLITERATUS-CATALOG-ASSESSMENT-2026-08-31.md) | [Reference](ARCHITECTURE.md) |
 | [`verification/QWEN38-OBLITERATED-FUNCTIONAL-TEST-PLAN.md`](../../verification/QWEN38-OBLITERATED-FUNCTIONAL-TEST-PLAN.md) | [Reference](ARCHITECTURE.md) |
@@ -144,7 +117,6 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`verification/computer-use-grounding/test_grounding_contract.py`](../../verification/computer-use-grounding/test_grounding_contract.py) | [Reference](DEVELOPER-GUIDE.md) |
 | [`verification/computer-use-grounding/verify_artifact.py`](../../verification/computer-use-grounding/verify_artifact.py) | [Reference](ARCHITECTURE.md) |
 | [`verification/docs/test_documentation.py`](../../verification/docs/test_documentation.py) | [Reference](DEVELOPER-GUIDE.md) |
-| [`verification/download_obliterated_mmproj.py`](../../verification/download_obliterated_mmproj.py) | [Reference](ARCHITECTURE.md) |
 | [`verification/generative-media/extra_model_paths.yaml`](../../verification/generative-media/extra_model_paths.yaml) | [Reference](CONFIGURATION.md) |
 | [`verification/generative-media/functional_gate.py`](../../verification/generative-media/functional_gate.py) | [Reference](ARCHITECTURE.md) |
 | [`verification/generative-media/live_schema_gate.py`](../../verification/generative-media/live_schema_gate.py) | [Reference](ARCHITECTURE.md) |
@@ -170,7 +142,6 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`verification/local-coverage-foundation/download-queue-phase2.json`](../../verification/local-coverage-foundation/download-queue-phase2.json) | [Reference](CONFIGURATION.md) |
 | [`verification/local-coverage-foundation/download-queue-phase3.json`](../../verification/local-coverage-foundation/download-queue-phase3.json) | [Reference](CONFIGURATION.md) |
 | [`verification/local-coverage-foundation/download-queue-phase4.json`](../../verification/local-coverage-foundation/download-queue-phase4.json) | [Reference](CONFIGURATION.md) |
-| [`verification/local-coverage-foundation/download-queue-slot-uncensored-27b.json`](../../verification/local-coverage-foundation/download-queue-slot-uncensored-27b.json) | [Reference](CONFIGURATION.md) |
 | [`verification/local-coverage-foundation/download-queue.json`](../../verification/local-coverage-foundation/download-queue.json) | [Reference](CONFIGURATION.md) |
 | [`verification/local-coverage-foundation/download_queue.py`](../../verification/local-coverage-foundation/download_queue.py) | [Reference](ARCHITECTURE.md) |
 | [`verification/local-coverage-foundation/download_service.py`](../../verification/local-coverage-foundation/download_service.py) | [Reference](ARCHITECTURE.md) |
@@ -188,7 +159,6 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`verification/local-coverage-foundation/research/collect_hf_metadata.py`](../../verification/local-coverage-foundation/research/collect_hf_metadata.py) | [Reference](ARCHITECTURE.md) |
 | [`verification/local-coverage-foundation/research/hf-lfs-index.tsv`](../../verification/local-coverage-foundation/research/hf-lfs-index.tsv) | [Reference](ARCHITECTURE.md) |
 | [`verification/local-coverage-foundation/research/test_collect_hf_metadata.py`](../../verification/local-coverage-foundation/research/test_collect_hf_metadata.py) | [Reference](ARCHITECTURE.md) |
-| [`verification/local-coverage-foundation/scripts/convert_qwen3_reranker_gguf.sh`](../../verification/local-coverage-foundation/scripts/convert_qwen3_reranker_gguf.sh) | [Reference](ARCHITECTURE.md) |
 | [`verification/local-coverage-foundation/scripts/inspect_gguf.py`](../../verification/local-coverage-foundation/scripts/inspect_gguf.py) | [Reference](ARCHITECTURE.md) |
 | [`verification/local-coverage-foundation/services/llama-sidecar@.service`](../../verification/local-coverage-foundation/services/llama-sidecar@.service) | [Reference](CONFIGURATION.md) |
 | [`verification/local-coverage-foundation/test_capability_ledger.py`](../../verification/local-coverage-foundation/test_capability_ledger.py) | [Reference](DEVELOPER-GUIDE.md) |
@@ -199,7 +169,6 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`verification/local-coverage-foundation/test_queue_manifests.py`](../../verification/local-coverage-foundation/test_queue_manifests.py) | [Reference](DEVELOPER-GUIDE.md) |
 | [`verification/local-coverage-foundation/validators/gate_asr.py`](../../verification/local-coverage-foundation/validators/gate_asr.py) | [Reference](ARCHITECTURE.md) |
 | [`verification/local-coverage-foundation/validators/gate_embeddings.py`](../../verification/local-coverage-foundation/validators/gate_embeddings.py) | [Reference](ARCHITECTURE.md) |
-| [`verification/local-coverage-foundation/validators/gate_fim.py`](../../verification/local-coverage-foundation/validators/gate_fim.py) | [Reference](ARCHITECTURE.md) |
 | [`verification/local-coverage-foundation/validators/gate_native_tool_use.py`](../../verification/local-coverage-foundation/validators/gate_native_tool_use.py) | [Reference](ARCHITECTURE.md) |
 | [`verification/local-coverage-foundation/validators/gate_ocr.py`](../../verification/local-coverage-foundation/validators/gate_ocr.py) | [Reference](ARCHITECTURE.md) |
 | [`verification/local-coverage-foundation/validators/gate_rag.py`](../../verification/local-coverage-foundation/validators/gate_rag.py) | [Reference](ARCHITECTURE.md) |
@@ -216,7 +185,8 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`verification/local-coverage-foundation/watch_kernel_build.py`](../../verification/local-coverage-foundation/watch_kernel_build.py) | [Reference](ARCHITECTURE.md) |
 | [`verification/qualification-supervisor/run_qualification.py`](../../verification/qualification-supervisor/run_qualification.py) | [Reference](ARCHITECTURE.md) |
 | [`verification/qualification-supervisor/test_qualification_supervisor.py`](../../verification/qualification-supervisor/test_qualification_supervisor.py) | [Reference](DEVELOPER-GUIDE.md) |
-| [`verification/obliterated-mmproj-manifest.json`](../../verification/obliterated-mmproj-manifest.json) | [Reference](CONFIGURATION.md) |
+| [`verification/operator-runs/test_fim_retirement.py`](../../verification/operator-runs/test_fim_retirement.py) | [Reference](CONFIGURATION.md) |
+| [`verification/operator-runs/test_custody_followup.py`](../../verification/operator-runs/test_custody_followup.py) | [Qualification](../USER-GUIDE.md#incremental-qualification-and-explicit-retests) |
 | [`verification/operator-runs/test_operator_runs.py`](../../verification/operator-runs/test_operator_runs.py) | [Reference](../MODEL-RUNS.md) |
 | [`verification/operator-runs/test_run_custody.py`](../../verification/operator-runs/test_run_custody.py) | [Reference](../MODEL-RUNS.md) |
 | [`verification/operator-runs/test_runtime_selection.py`](../../verification/operator-runs/test_runtime_selection.py) | [Reference](../MODEL-RUNS.md) |
@@ -270,6 +240,7 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`docs/benchmarks/qwen3-reranker-8b.md`](../../docs/benchmarks/qwen3-reranker-8b.md) | [Reference](../MODEL-RUNS.md) |
 | [`docs/reference/PLACEMENT-MEASUREMENTS.md`](../../docs/reference/PLACEMENT-MEASUREMENTS.md) | [Reference](GPU-EXECUTION-AND-MODEL-LOADING.md) |
 | [`docs/HANDOFF-2026-09-07.md`](../../docs/HANDOFF-2026-09-07.md) | [Reference](DEVELOPER-GUIDE.md) |
+| [`docs/handoffs/2026-10-28-omarchy-session-frankenstein-handoff.md`](../../docs/handoffs/2026-10-28-omarchy-session-frankenstein-handoff.md) | [Reference](DEVELOPER-GUIDE.md) |
 | [`config/hardware/amdgpu/README.md`](../../config/hardware/amdgpu/README.md) | [Reference](CONFIGURATION.md#hardware-profile-backups) |
 | [`config/hardware/amdgpu/SHA256SUMS`](../../config/hardware/amdgpu/SHA256SUMS) | [Reference](CONFIGURATION.md#hardware-profile-backups) |
 | [`config/hardware/amdgpu/amdgpu-custom-state.pci:0000:03:00.0`](../../config/hardware/amdgpu/amdgpu-custom-state.pci:0000:03:00.0) | [Reference](CONFIGURATION.md#hardware-profile-backups) |
@@ -317,8 +288,12 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`workspace_files.json`](../../workspace_files.json) | [Reference](CONFIGURATION.md) |
 | [`.gitattributes`](../../.gitattributes) | [Repository and artifact-inventory reference](ARCHITECTURE.md) |
 | [`config/artifact-inventory.json`](../../config/artifact-inventory.json) | [Repository and artifact-inventory reference](ARCHITECTURE.md) |
-| [`config/chat-templates/cyber-frost-3.8.jinja`](../../config/chat-templates/cyber-frost-3.8.jinja) | [Chat-template configuration](CONFIGURATION.md#chat-templates) |
 | [`docs/decisions/0009-portable-host-profiles.md`](../decisions/0009-portable-host-profiles.md) | [Portable host-profile decision and pending phases](../decisions/0009-portable-host-profiles.md) |
+| [`docs/decisions/0010-model-family-replacement.md`](../decisions/0010-model-family-replacement.md) | [Family replacement procedure](MODEL-FAMILY-REPLACEMENT.md) |
+| [`docs/decisions/0011-retire-qwen3.md`](../decisions/0011-retire-qwen3.md) | [First retirement and lessons](../decisions/0011-retire-qwen3.md#lessons-from-the-first-inventory) |
+| [`docs/decisions/0012-pirate-face-acquisition.md`](../decisions/0012-pirate-face-acquisition.md) | [Acquisition decision](../decisions/0012-pirate-face-acquisition.md#decision) |
+| [`docs/ADRs/decisions/README.md`](../ADRs/decisions/README.md) | [Initial availability check](../ADRs/decisions/README.md#initial-screening--2026-12-13) |
+| [`docs/reference/MODEL-FAMILY-REPLACEMENT.md`](MODEL-FAMILY-REPLACEMENT.md) | [Operations](OPERATIONS.md#adding-or-removing-a-model) |
 | [`integrations/hermes-local-worker/.gitattributes`](../../integrations/hermes-local-worker/.gitattributes) | [Local-worker package and acceptance boundaries](../../integrations/hermes-local-worker/README.md) |
 | [`integrations/hermes-local-worker/README.md`](../../integrations/hermes-local-worker/README.md) | [Local-worker package and acceptance boundaries](../../integrations/hermes-local-worker/README.md) |
 | [`integrations/hermes-local-worker/__init__.py`](../../integrations/hermes-local-worker/__init__.py) | [Local-worker package and acceptance boundaries](../../integrations/hermes-local-worker/README.md) |
@@ -334,22 +309,10 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`rust/src/report.rs`](../../rust/src/report.rs) | [Model orchestration reference](../MODEL-RUNS.md) |
 | [`rust/src/verification.rs`](../../rust/src/verification.rs) | [Model orchestration reference](../MODEL-RUNS.md) |
 | [`scripts/detect_backends.py`](../../scripts/detect_backends.py) | [Backend and physical-inventory source contracts](../decisions/0009-portable-host-profiles.md) |
-| [`scripts/serve-cyber-frost-38.sh`](../../scripts/serve-cyber-frost-38.sh) | [Model orchestration reference](../MODEL-RUNS.md) |
-| [`scripts/serve-cyber-ornith-9b.sh`](../../scripts/serve-cyber-ornith-9b.sh) | [Model orchestration reference](../MODEL-RUNS.md) |
-| [`scripts/serve-distill-35b-a3b-abliterated.sh`](../../scripts/serve-distill-35b-a3b-abliterated.sh) | [Model orchestration reference](../MODEL-RUNS.md) |
-| [`scripts/serve-genesis-27b.sh`](../../scripts/serve-genesis-27b.sh) | [Model orchestration reference](../MODEL-RUNS.md) |
-| [`scripts/serve-mindmeld-27b.sh`](../../scripts/serve-mindmeld-27b.sh) | [Model orchestration reference](../MODEL-RUNS.md) |
-| [`scripts/serve-occamy-10.sh`](../../scripts/serve-occamy-10.sh) | [Model orchestration reference](../MODEL-RUNS.md) |
-| [`scripts/serve-penjing-27b.sh`](../../scripts/serve-penjing-27b.sh) | [Model orchestration reference](../MODEL-RUNS.md) |
-| [`scripts/serve-qwen25-coder-32b-abliterated.sh`](../../scripts/serve-qwen25-coder-32b-abliterated.sh) | [Model orchestration reference](../MODEL-RUNS.md) |
-| [`scripts/serve-qwen35-9b-abliterated.sh`](../../scripts/serve-qwen35-9b-abliterated.sh) | [Model orchestration reference](../MODEL-RUNS.md) |
-| [`scripts/serve-qwen38-27b-ap.sh`](../../scripts/serve-qwen38-27b-ap.sh) | [Model orchestration reference](../MODEL-RUNS.md) |
-| [`scripts/serve-qwen38-coder.sh`](../../scripts/serve-qwen38-coder.sh) | [Model orchestration reference](../MODEL-RUNS.md) |
-| [`scripts/serve-qwopus-flash-v2-27b.sh`](../../scripts/serve-qwopus-flash-v2-27b.sh) | [Model orchestration reference](../MODEL-RUNS.md) |
-| [`scripts/serve-swift15-27b.sh`](../../scripts/serve-swift15-27b.sh) | [Model orchestration reference](../MODEL-RUNS.md) |
-| [`scripts/serve-thinkingcap-27b.sh`](../../scripts/serve-thinkingcap-27b.sh) | [Model orchestration reference](../MODEL-RUNS.md) |
 | [`scripts/setup-python-runtimes.sh`](../../scripts/setup-python-runtimes.sh) | [Runtime setup and declared acquisition operations](OPERATIONS.md) |
 | [`scripts/start-download-queue.sh`](../../scripts/start-download-queue.sh) | [Runtime setup and declared acquisition operations](OPERATIONS.md) |
+| [`scripts/download-pending-models.sh`](../../scripts/download-pending-models.sh) | [Runtime setup and declared acquisition operations](OPERATIONS.md) |
+| [`verification/operator-runs/test_retired_download_launcher.py`](../../verification/operator-runs/test_retired_download_launcher.py) | [Runtime setup and declared acquisition operations](OPERATIONS.md) |
 | [`scripts/verify_llama_patches.py`](../../scripts/verify_llama_patches.py) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
 | [`upstream/patches/0001-convolution-kernel-types-0fb8f15770.patch`](../../upstream/patches/0001-convolution-kernel-types-0fb8f15770.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
 | [`upstream/patches/0001-convolution-kernel-types-184f65360.patch`](../../upstream/patches/0001-convolution-kernel-types-184f65360.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
@@ -364,21 +327,64 @@ This maps outer-repository files to their documentation. It excludes ignored mod
 | [`upstream/patches/0001-convolution-kernel-types-d327bf1f0.patch`](../../upstream/patches/0001-convolution-kernel-types-d327bf1f0.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
 | [`upstream/patches/0001-convolution-kernel-types-ded522f830.patch`](../../upstream/patches/0001-convolution-kernel-types-ded522f830.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
 | [`upstream/patches/0001-convolution-kernel-types-ef6bc6f367.patch`](../../upstream/patches/0001-convolution-kernel-types-ef6bc6f367.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
+| [`upstream/patches/0001-convolution-kernel-types-03ab4fa02a.patch`](../../upstream/patches/0001-convolution-kernel-types-03ab4fa02a.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
+| [`upstream/patches/0001-convolution-kernel-types-05b9db8310.patch`](../../upstream/patches/0001-convolution-kernel-types-05b9db8310.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
+| [`upstream/patches/0001-convolution-kernel-types-0bc838c75c.patch`](../../upstream/patches/0001-convolution-kernel-types-0bc838c75c.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
+| [`upstream/patches/0001-convolution-kernel-types-115deee8ec.patch`](../../upstream/patches/0001-convolution-kernel-types-115deee8ec.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
+| [`upstream/patches/0001-convolution-kernel-types-489b7443e8.patch`](../../upstream/patches/0001-convolution-kernel-types-489b7443e8.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
+| [`upstream/patches/0001-convolution-kernel-types-56354d960f.patch`](../../upstream/patches/0001-convolution-kernel-types-56354d960f.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
+| [`upstream/patches/0001-convolution-kernel-types-7de1119fac.patch`](../../upstream/patches/0001-convolution-kernel-types-7de1119fac.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
+| [`upstream/patches/0001-convolution-kernel-types-7f6ead10de.patch`](../../upstream/patches/0001-convolution-kernel-types-7f6ead10de.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
+| [`upstream/patches/0001-convolution-kernel-types-89a6a4704c.patch`](../../upstream/patches/0001-convolution-kernel-types-89a6a4704c.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
+| [`upstream/patches/0001-convolution-kernel-types-8e23278c7c.patch`](../../upstream/patches/0001-convolution-kernel-types-8e23278c7c.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
+| [`upstream/patches/0001-convolution-kernel-types-a105b19246.patch`](../../upstream/patches/0001-convolution-kernel-types-a105b19246.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
+| [`upstream/patches/0001-convolution-kernel-types-aace1f5940.patch`](../../upstream/patches/0001-convolution-kernel-types-aace1f5940.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
+| [`upstream/patches/0001-convolution-kernel-types-c8abb2d842.patch`](../../upstream/patches/0001-convolution-kernel-types-c8abb2d842.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
+| [`upstream/patches/0001-convolution-kernel-types-ee4671584c.patch`](../../upstream/patches/0001-convolution-kernel-types-ee4671584c.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
+| [`upstream/patches/0001-convolution-kernel-types-fac2b1567e.patch`](../../upstream/patches/0001-convolution-kernel-types-fac2b1567e.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
+| [`upstream/patches/0001-convolution-kernel-types-fb8774a79f.patch`](../../upstream/patches/0001-convolution-kernel-types-fb8774a79f.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
 | [`upstream/patches/0001-convolution-kernel-types.patch`](../../upstream/patches/0001-convolution-kernel-types.patch) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
 | [`upstream/patches/README.md`](../../upstream/patches/README.md) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
 | [`verification/gpu-placement/test_physical_inventory.py`](../../verification/gpu-placement/test_physical_inventory.py) | [Backend and physical-inventory source contracts](../decisions/0009-portable-host-profiles.md) |
 | [`verification/local-coverage-foundation/download-queue-candidates-llm-2026-09-29.json`](../../verification/local-coverage-foundation/download-queue-candidates-llm-2026-09-29.json) | [Runtime setup and declared acquisition operations](OPERATIONS.md) |
 | [`verification/local-coverage-foundation/download-queue-candidates-media-2026-09-29.json`](../../verification/local-coverage-foundation/download-queue-candidates-media-2026-09-29.json) | [Runtime setup and declared acquisition operations](OPERATIONS.md) |
 | [`verification/local-coverage-foundation/download-queue-restore-router.json`](../../verification/local-coverage-foundation/download-queue-restore-router.json) | [Runtime setup and declared acquisition operations](OPERATIONS.md) |
-| [`verification/local-coverage-foundation/download-queue-slot-qwen38-flash-next-coder.json`](../../verification/local-coverage-foundation/download-queue-slot-qwen38-flash-next-coder.json) | [Runtime setup and declared acquisition operations](OPERATIONS.md) |
 | [`verification/python-runtimes/asr/requirements.in`](../../verification/python-runtimes/asr/requirements.in) | [Runtime setup and declared acquisition operations](OPERATIONS.md) |
 | [`verification/python-runtimes/asr/requirements.lock`](../../verification/python-runtimes/asr/requirements.lock) | [Runtime setup and declared acquisition operations](OPERATIONS.md) |
 | [`verification/python-runtimes/computer-use/requirements.in`](../../verification/python-runtimes/computer-use/requirements.in) | [Runtime setup and declared acquisition operations](OPERATIONS.md) |
 | [`verification/python-runtimes/computer-use/requirements.lock`](../../verification/python-runtimes/computer-use/requirements.lock) | [Runtime setup and declared acquisition operations](OPERATIONS.md) |
 | [`verification/upstream-pin/test_build_backends.py`](../../verification/upstream-pin/test_build_backends.py) | [Backend and physical-inventory source contracts](../decisions/0009-portable-host-profiles.md) |
 | [`verification/upstream-pin/test_convolution_overlay.py`](../../verification/upstream-pin/test_convolution_overlay.py) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
-| [`verification/upstream-pin/test_cyber_frost_template.py`](../../verification/upstream-pin/test_cyber_frost_template.py) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
 | [`verification/upstream-pin/test_detect_backends.py`](../../verification/upstream-pin/test_detect_backends.py) | [Backend and physical-inventory source contracts](../decisions/0009-portable-host-profiles.md) |
 | [`verification/upstream-pin/test_llama_patches.py`](../../verification/upstream-pin/test_llama_patches.py) | [Revision-scoped patch and template evidence](../../upstream/patches/README.md) |
+| [`config/qualification-integrity.json`](../../config/qualification-integrity.json) | [Presets and integrity checks](CONFIGURATION.md#aliases) |
+| [`scripts/serve-qwen4-35b-a3b-huihui.sh`](../../scripts/serve-qwen4-35b-a3b-huihui.sh) | [Presets and integrity checks](CONFIGURATION.md#aliases) |
+| [`scripts/serve-qwen4-35b-a3b-ista-gsq.sh`](../../scripts/serve-qwen4-35b-a3b-ista-gsq.sh) | [Presets and integrity checks](CONFIGURATION.md#aliases) |
+| [`scripts/serve-qwen4-35b-a3b-dealignai.sh`](../../scripts/serve-qwen4-35b-a3b-dealignai.sh) | [Presets and integrity checks](CONFIGURATION.md#aliases) |
+| [`scripts/serve-qwen4-35b-a3b-openuncensored.sh`](../../scripts/serve-qwen4-35b-a3b-openuncensored.sh) | [Presets and integrity checks](CONFIGURATION.md#aliases) |
+| [`scripts/serve-qwen4-35b-a3b-rebel-think.sh`](../../scripts/serve-qwen4-35b-a3b-rebel-think.sh) | [Presets and integrity checks](CONFIGURATION.md#aliases) |
+| [`scripts/serve-qwen4-35b-a3b-obliterated.sh`](../../scripts/serve-qwen4-35b-a3b-obliterated.sh) | [Presets and integrity checks](CONFIGURATION.md#aliases) |
+| [`scripts/serve-qwen4-35b-a3b.sh`](../../scripts/serve-qwen4-35b-a3b.sh) | [Presets and integrity checks](CONFIGURATION.md#aliases) |
+| [`upstream/patches/0001-router-6790357d4f.patch`](../../upstream/patches/0001-router-6790357d4f.patch) | [Router overlay](../../upstream/patches/README.md) |
+| [`upstream/patches/0001-router-ead0e29bd6.patch`](../../upstream/patches/0001-router-ead0e29bd6.patch) | [Router overlay](../../upstream/patches/README.md) |
+| [`verification/local-coverage-foundation/download-queue-slot-deepseek-v4.1-flash.json`](../../verification/local-coverage-foundation/download-queue-slot-deepseek-v4.1-flash.json) | [Queue schema](CONFIGURATION.md#download-queue-schema) |
+| [`verification/qualification-supervisor/hermes_role_runtime.py`](../../verification/qualification-supervisor/hermes_role_runtime.py) | [Qualification](../USER-GUIDE.md#incremental-qualification-and-explicit-retests) |
+| [`verification/qualification-supervisor/HERMES-ROLE-GATE.md`](../../verification/qualification-supervisor/HERMES-ROLE-GATE.md) | [Qualification](../USER-GUIDE.md#incremental-qualification-and-explicit-retests) |
+| [`verification/qualification-supervisor/hermes-role-cases-v1.json`](../../verification/qualification-supervisor/hermes-role-cases-v1.json) | [Hermes role gate](../../verification/qualification-supervisor/HERMES-ROLE-GATE.md) |
+| [`verification/qualification-supervisor/hermes-role-cases-v2.json`](../../verification/qualification-supervisor/hermes-role-cases-v2.json) | [Hermes role gate](../../verification/qualification-supervisor/HERMES-ROLE-GATE.md) |
+| [`verification/qualification-supervisor/hermes-role-cases-v3.json`](../../verification/qualification-supervisor/hermes-role-cases-v3.json) | [Hermes role gate](../../verification/qualification-supervisor/HERMES-ROLE-GATE.md) |
+| [`verification/qualification-supervisor/hermes-role-cases-v4.json`](../../verification/qualification-supervisor/hermes-role-cases-v4.json) | [Hermes role gate](../../verification/qualification-supervisor/HERMES-ROLE-GATE.md) |
+| [`verification/qualification-supervisor/hermes_role_gate.py`](../../verification/qualification-supervisor/hermes_role_gate.py) | [Hermes role gate](../../verification/qualification-supervisor/HERMES-ROLE-GATE.md) |
+| [`verification/qualification-supervisor/test_actual_hermes_callers.py`](../../verification/qualification-supervisor/test_actual_hermes_callers.py) | [Hermes role gate](../../verification/qualification-supervisor/HERMES-ROLE-GATE.md) |
+| [`verification/qualification-supervisor/test_hermes_role_gate.py`](../../verification/qualification-supervisor/test_hermes_role_gate.py) | [Hermes role gate](../../verification/qualification-supervisor/HERMES-ROLE-GATE.md) |
+| [`verification/qualification-supervisor/test_hermes_role_kernel_exception.py`](../../verification/qualification-supervisor/test_hermes_role_kernel_exception.py) | [Hermes role gate](../../verification/qualification-supervisor/HERMES-ROLE-GATE.md) |
+| [`verification/qualification-supervisor/test_hermes_role_publication.py`](../../verification/qualification-supervisor/test_hermes_role_publication.py) | [Hermes role gate](../../verification/qualification-supervisor/HERMES-ROLE-GATE.md) |
+| [`verification/qualification-supervisor/test_hermes_role_runtime.py`](../../verification/qualification-supervisor/test_hermes_role_runtime.py) | [Hermes role gate](../../verification/qualification-supervisor/HERMES-ROLE-GATE.md) |
+| [`verification/qualification-supervisor/step_custody_source_mock_fixture.py`](../../verification/qualification-supervisor/step_custody_source_mock_fixture.py) | [Qualification](../USER-GUIDE.md#incremental-qualification-and-explicit-retests) |
+| [`verification/qualification-supervisor/test_qualification_boundaries.py`](../../verification/qualification-supervisor/test_qualification_boundaries.py) | [Qualification](../USER-GUIDE.md#incremental-qualification-and-explicit-retests) |
+| [`verification/qualification-supervisor/test_step_custody_source_mock.py`](../../verification/qualification-supervisor/test_step_custody_source_mock.py) | [Qualification](../USER-GUIDE.md#incremental-qualification-and-explicit-retests) |
+| [`verification/qualification-supervisor/qualification_cgroup.py`](../../verification/qualification-supervisor/qualification_cgroup.py) | [Qualification](../USER-GUIDE.md#incremental-qualification-and-explicit-retests) |
+| [`verification/qualification-supervisor/test_mapping_mount_identity.py`](../../verification/qualification-supervisor/test_mapping_mount_identity.py) | [Qualification](../USER-GUIDE.md#incremental-qualification-and-explicit-retests) |
+| [`verification/qualification-supervisor/test_router_cache_identity.py`](../../verification/qualification-supervisor/test_router_cache_identity.py) | [Qualification](../USER-GUIDE.md#incremental-qualification-and-explicit-retests) |
 
-Inventory entries: 371, excluding proof placeholders and compatibility links. The pinned upstream source is covered by [ADR 0005](../decisions/0005-track-llama-cpp-submodule.md). This is navigation coverage, not implementation or runtime qualification.
+Inventory entries: 343, excluding proof placeholders and compatibility links. The pinned upstream source is covered by [ADR 0005](../decisions/0005-track-llama-cpp-submodule.md). This is navigation coverage, not implementation or runtime qualification.

@@ -53,7 +53,7 @@ pass, not idle-host memory-fit and not tokens/sec.
 | Low-latency daily chat | Router presets `ridge`, `heretic`, `obliterated` | Cold-load delay on switch; live three-GPU splits unexercised | Keep one responsive 27B; qualify placement on an idle host | First-token usability, coherence, context, clean unload, measured residency |
 | General reasoning | `heretic`; GLM-5.3-Flash still experimental | Local quality below frontier on hard long-horizon work | Retain `heretic` and cloud fallback; GLM only in an isolated `glm5next` worktree on an idle host | Normal-system load, correctness, memory safety |
 | Repository-scale coding | Presets `heretic` and `qwen3-coder-next`; Coder-Next **downloaded** | Repository-agent gate artifacts absent | Run `gate-repo-agent-heretic` and `gate-repo-agent-qwen3-coder-next` | Patch correctness, tests, long-horizon completion |
-| Fast code completion | FIM weights on disk (`qwen25-coder-7b-fim`); evidence **stale** | Gate predates current bytes | Re-run FIM gate; then IDE integration if it still passes | FIM exactness, bounded residency |
+| Fast code completion | Retired | No deployed infill model | Require a new, separately qualified preset for editor use | Exact completion, bounded residency |
 | Structured output / tools | `native-tool-use` **qualified**; obliterated/phr00ty auto-tool still historically missed | Schema recovery not a scored corpus | Keep the existing gate; add obliterated/phr00ty cases if needed | JSON-schema, malformed retry, `message.tool_calls` |
 | Authorized security | `heretic`, `obliterated`, scanners; Strix scaffold executes nothing | No authorized live security-agent run | Do not add execution without a separate decision | Scope enforcement, reproducible findings |
 | Vision / screenshots | `vision-grounding` **qualified** on `obliterated-vision`; Gemma-4 vision hand-checked 2026-09-03 | Gemma audio/video untested; no durable Gemma gate | Write Gemma text/vision evidence; do not claim audio/video | Screenshot/chart/document tests, unload |
@@ -89,7 +89,7 @@ refusal friction matters more than stock closeness).
 
 ### Tier 2: switched specialists
 
-Cold-load only when the workflow justifies eviction: vision, FIM, embeddings,
+Cold-load only when the workflow justifies eviction: vision, embeddings,
 reranker, ASR/TTS, ComfyUI, Coder-Next, Gemma-4. Sidecars may stay up when
 memory permits; they still need current-byte gates.
 

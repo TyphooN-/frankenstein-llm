@@ -174,10 +174,15 @@ def test_supervisor_supplies_unique_sidecars_and_preserves_failed_attempts(tmp_p
                'import qualification_performance as p; '
                'p.emit(p.observation(elapsed=1, items=2)); sys.exit(1)')
     command = [sys.executable, '-c', program]
-    assert supervisor.run_step('fixture', command, state) == 1
-    first = Path(state['steps']['fixture']['performance_log'])
-    assert json.loads(first.read_text())['items_per_second'] == 2
-    assert state['steps']['fixture']['status'] == 'failed'
-    assert supervisor.run_step('fixture', command, state) == 1
-    assert Path(state['steps']['fixture']['performance_log']) != first
-    assert first.exists()
+    # This isolated telemetry fixture owns a descriptor across both steps.
+    # It does not qualify canonical flock ownership or native containment.
+    with (tmp_path / 'fixture-publication.fd').open('a+') as descriptor_handle:
+        with supervisor.publication_lease(descriptor_handle.fileno,
+                                          descriptor=descriptor_handle.fileno()):
+            assert supervisor.run_step('fixture', command, state) == 1
+            first = Path(state['steps']['fixture']['performance_log'])
+            assert json.loads(first.read_text())['items_per_second'] == 2
+            assert state['steps']['fixture']['status'] == 'failed'
+            assert supervisor.run_step('fixture', command, state) == 1
+            assert Path(state['steps']['fixture']['performance_log']) != first
+            assert first.exists()

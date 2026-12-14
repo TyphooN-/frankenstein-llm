@@ -41,55 +41,28 @@ available logical CPUs; add an integer `threads` to the benchmark config to tune
 The default listing leads with the **full weight filename(s) and (purpose/use
 case)**, and tags the short handle behind them as
 `[compatibility alias: <name>]`. The filename is the primary label because it is
-the artifact `llama-server` actually opens; a vision preset also names its
-projector, because it shares the weight file with its text-only sibling.
-
-A handle like `heretic` is not a name for anything on disk — it identifies no
-file, and nothing stops two different weight files wearing it across a
-reconfiguration. It is retained solely so existing commands, scripts and API
-callers keep working.
-
-`config/model-catalog.json` holds two fields per alias. `purpose` is the intended
-use case shown in parentheses; it is a description, not a comparative quality
-claim. `source` is the publisher's name for the release the bytes came from, and
-it is provenance rather than identity — `heretic` loads
-`RVN-Q6_K-multilingual-mtp.gguf` from a release published as
-`Qwen3.8-27B-Heretic-Abliterated-Uncensored`, so printing the source alone would
-name a file that is not on this disk. `--list --details` adds `source` and the
-full weight/projector paths. Aliases remain the stable command and API
-identifiers and are never renamed; they trail the description as labelled
-compatibility metadata, never lead it. `scripts/model_catalog.py` owns these strings so the serving
-listing, the router status summary and the direct-API acceptance suite cannot
-drift apart. A preset with no catalog entry fails the listing rather than
-printing a blank use case.
+the artifact `llama-server` opens. Two presets can share weights but use
+different context sizes, projectors or draft settings. Use the alias for the
+request and the paths and hashes for the run record. For split weights the
+entry shard is only the first file; all shards must be present.
 
 ```bash
-cd /home/typhoon/git/frankenstein-llm
-python3 scripts/serve-model.py --list
-bash scripts/serve-heretic.sh                 # preview only
-bash scripts/serve-qwen3-coder-next.sh         # preview only
-bash scripts/serve-heretic.sh --execute       # foreground server; Ctrl-C stops it
+python3 scripts/serve-model.py --list --details
+bash scripts/serve-gemma4-heretic.sh       # preview only
+bash scripts/serve-qwen4-35b-a3b.sh        # preview only
 ```
 
-Every current INI alias has a `scripts/serve-<alias>.sh` convenience wrapper,
-including text, vision, FIM, embedding and reranker presets. They all delegate to
-`serve-model.py`; none duplicates tuning values. New INI aliases immediately work
-with `python3 scripts/serve-model.py NEW_ALIAS`; add a wrapper if desired.
+The wrappers delegate to `scripts/serve-model.py`. Check the generated argv
+against `llama-models.ini` and verify the weights and companions before
+adding `--execute`. A preview does not exercise the GPUs.
 
 The shared router remains the normal multi-model Hermes entry point. Standalone
 serving is an alternative, not an additional server to launch onto an occupied
 port. Stop the router yourself before using port 8080, or choose a distinct port
 with `--port 8090` and explicitly configure the client. A different port does not
 make overlapping GPU workloads safe. The launcher checks the port but never
-terminates the process holding it. It also checks that required weight/projector
+terminates the process holding it. It also checks that required weight, projector and draft
 paths and the runtime binary exist before execution.
-
-`serve-ridge.sh` now delegates to the same presets and requires `--execute`.
-Its former RIDGE_MODEL/LLAMA_CTX/LLAMA_HOST and related environment tuning is
-replaced by the INI, serving JSON and documented CLI flags. The tracked
-`llama-ridge.service` has been updated accordingly; installing updated unit copies
-and daemon-reloading remains an explicit operator step. Do not run standalone
-Ridge and the router on the same port.
 
 Serving does not grant tools. The launcher is not an authorization engine: Hermes
 and candidate-policy tool restrictions still apply, especially reader-only Gemma.
@@ -133,11 +106,11 @@ Do not overlap this build with a kernel or other optimized build.
 Preview and run an example:
 
 ```bash
-bash scripts/benchmark-model.sh --model models/Qwen3.8-27B-Ridge-3.7bpw.gguf
+bash scripts/benchmark-model.sh --model models/gemma4-heretic/Gemma-4-12B-it-heretic-Q6_K.gguf
 # Deliberate exclusive handoff; never stop a backend hosting the active agent:
 systemctl --user stop local-ai-qualification.service llama-router.service
 bash scripts/benchmark-model.sh \
-  --model models/Qwen3.8-27B-Ridge-3.7bpw.gguf \
+  --model models/gemma4-heretic/Gemma-4-12B-it-heretic-Q6_K.gguf \
   --confirm-kernel --execute
 # Restore normal service when finished:
 systemctl --user start llama-router.service
@@ -145,27 +118,78 @@ systemctl --user start llama-router.service
 
 `--confirm-kernel` means the operator has verified the intended boot/kernel and
 explicitly authorizes this performance run. Reboot alone is not authorization.
-The config defaults request GPU offload. Use `--devices none --gpu-layers 0`
-together for an explicit CPU-only benchmark; `--gpu-layers 0` by itself leaves
-the configured device list and tensor split in the command.
+The config defaults request GPU offload; `--gpu-layers 0` requests a CPU baseline.
 For split GGUFs pass the first shard. Native results measure prompt processing and
 token generation, **not** coding quality or Hermes agent reliability. They do not
 apply the router's full chat/MTP preset: the recorded argv is the benchmark
 configuration. Use identical workload, quantization, devices and settings for
 meaningful comparisons; do not label different configurations a model ranking.
 
+### Explicit private benchmark runtime and a small diagnostic plan
+
+`benchmark` accepts CLI-only `--bench-binary /absolute/path/to/llama-bench`.
+It selects a local executable without building, copying, installing or symlinking
+anything. The resolved explicit path is used by both command construction and
+preflight. Without this option the existing `upstream/llama.cpp/build/bin/llama-bench`
+target is unchanged; no private build is discovered or selected automatically.
+A valid path is not proof of its runtime/library closure, model fit or admission.
+
+For a separately admitted compatible CPU build, preview a small load/decode smoke:
+
+```bash
+bash scripts/benchmark-model.sh \
+  --bench-binary /path/to/private/build-cpu/bin/llama-bench \
+  --model /path/to/first-shard.gguf \
+  --devices none --gpu-layers 0 \
+  --prompt-tokens 16 --generation-tokens 8 --repetitions 1 \
+  --threads 2 --timeout 300 \
+  --load-mode mmap --lazy-mode on --no-repack --no-warmup --offline
+```
+
+`none` is accepted only with zero GPU layers and omits native `-ts`; the ordinary
+GPU device/split validation remains unchanged. The additional controls are opt-in
+and CLI-only, not new persistent JSON keys: this narrow surface supports explicit
+`mmap` and lazy `on`, projects `--no-repack` to native `--repack 0`, and forwards
+`--no-warmup`/`--offline`. Omitted controls leave the previous native defaults alone.
+It provides no arbitrary native-argument passthrough or diagnostic guard waiver.
+
+With a runtime built from upstream llama.cpp source revision `ded522f830`, this
+requests separate pp16 and tg8 cases, not combined 16+8; its context alignment
+rounds both requests to 256. Native default
+K/V types are f16. Source-marked PLE lazy reads use the CPU buffer when mmap is
+supported; this is not a measured residency or peak-memory guarantee. A one-layer
+HIP comparison needs its own explicit compatible binary, ROCm devices/split and
+fresh admission; it is not a full three-device throughput result.
+
+This is a plan until `--confirm-kernel --execute` is separately authorized and
+the existing lease, storage, competing-workload and RAM guards pass; the kernel
+check is only the operator's `--confirm-kernel` attestation. `--offline` is
+forwarded to the native tool; the launcher enforces no network isolation.
+No-warmup skips benchmark warmup, not all runtime initialization/probes. The 300 s
+timeout and 16 GiB available-RAM floor do not supply a hard model working-set/VRAM
+or cumulative CPU cap. Benchmark random-token decode is not readable-response,
+template, tool, vision, MTP or role-quality proof; real-process custody and
+resource acceptance remain separate obligations (see the custody rules below).
+
 ## Preflight, ownership and reports
 
-The wrapper refuses a busy qualification lock, active recognized
-compiler/download processes or less than 16 GiB available RAM. It requires
-healthy supported storage (ZFS or Btrfs) for the checkout, model input and
-report output location. Benchmarks additionally refuse live `llama-*` processes.
-The qualification supervisor still runs its own checks. The benchmark uses
-one resolved model path for its storage and GGUF header checks and for the
-child command. This is a path binding, not an immutable file identity: keep
-the selected artifact and its storage stable throughout the run. The RAM
-threshold is only a minimum, not proof
-that the selected model fits. Process inspection across this repository reads
+Qualification and benchmarks identify the containing filesystems of the repository,
+the selected benchmark model (or default qualification model directory), and the
+actual report location at `logs/model-runs`. The output location is resolved once
+and shared between preflight and directory creation, so separate output mounts
+and symlink targets are checked too. If it does not exist yet, preflight checks
+its nearest existing ancestor without creating any output directory. Btrfs uses
+`btrfs device stats --check` and requires complete, zero error counters for every
+reported device. ZFS retains the explicit
+`zpool status -x` healthy result. Missing tools, failed or malformed observations
+and unsupported filesystems refuse execution; Btrfs does not require ZFS tools.
+Healthy read-only model storage remains usable; the normal run-directory creation
+must still succeed before a child can start.
+
+Execution also refuses if the qualification lock is busy, recognized
+compiler/download processes are active, or available RAM is below 16 GiB.
+Benchmarks additionally refuse live `llama-*` processes. The RAM threshold is only
+a minimum, not proof that the selected model fits. Process inspection across this repository reads
 `stat`, `comm`, `cgroup` and the `cwd` symlink, never `cmdline`: Linux serves
 `cmdline` through `access_remote_vm`, so inspecting a compiler that holds its own
 mmap write lock can block the inspector. Classification from a task name is
@@ -175,8 +199,9 @@ This is conservative preflight, not system-wide exclusion: unrelated Python/GPU
 work or a workload starting later still requires operator discipline. Do not run
 other model clients, downloads, mining-heavy tests or builds during measurement.
 
-The known ZFS data error must be resolved before these performance/qualification
-entry points will run. Do not clear error records just to bypass admission.
+Storage checks are current observations, not proof of full filesystem, hardware
+or model-content integrity. Preserve incident history separately from current
+admission; resetting an error counter does not itself repair damaged data.
 Serving remains a separate user decision; it does not assert storage health.
 
 Every admitted run gets a unique ignored directory in `logs/model-runs/`:
@@ -186,16 +211,73 @@ Every admitted run gets a unique ignored directory in `logs/model-runs/`:
 - for a successful benchmark, `stdout.log` contains native JSON metrics.
 
 Qualification leaves its detailed gate evidence in existing qualification locations.
-No qualification pass is fabricated from a process merely starting. On timeout or interruption the wrapper attempts cleanup of the owned child
-session and records the observed outcome and custody. A passed descriptor is
-not proof that the child retains it. A descendant that starts another session
-is outside this cleanup boundary. Do not interpret an interrupted benchmark as
-a measured result.
-Failed preflight prints a reason and exits before creating a run directory.
+No qualification pass is fabricated from a process merely starting. Interrupted
+and failed reports remain available. Do not interpret an interrupted benchmark as
+a measured result. Failed preflight prints a reason and exits before creating a run
+directory. Once `execute` is entered, caught failures are recorded in the run
+(on stderr, with the final run state, if `report.json` cannot be written) and are
+not wrapper preflight refusals. A failure printing `Report directory:` happens
+before `execute`: it can leave a directory but no report and no dispatched child.
+Not every pre-dispatch print failure produces a report.
 
-Exit status: 0 success or valid preview, 2 invalid configuration/acknowledgement,
-75 preflight/lock refusal, 124 timeout, 130 interrupt, otherwise native child
-failure (or 1 for report/cleanup failures). Reports never overwrite prior runs.
+The child starts as the leader of a new session; `report.json` records its custody
+(dispatch state, leader pid, signals sent and received, leader exit status):
+
+- Before creation, the report says `dispatching`, not `not-dispatched`, and has
+  no pid. The returned child and its known identity are adopted before closing
+  stdout/stderr or publishing its dispatch receipt. A final `not-dispatched`
+  requires an established no-child path (before creation, or CPython's cleaned-up
+  exec/chdir `OSError`); an indeterminate constructor failure without a returned
+  handle is `uncertain`, not proof no child exists. This does not promise custody
+  recovery from arbitrary post-fork failures or `MemoryError`.
+
+- INT/TERM/HUP sent to the runner are only recorded until the final report is
+  written, so they cannot abandon a child being created or cut cleanup short. The
+  runner blocks no signal, so it adds no mask for the child to inherit; SIGCHLD is
+  reset to its default for the run, so an inherited ignore cannot autoreap the child.
+- The leader's exit is observed without reaping it. After exit, timeout or
+  interrupt, live members of its session (its process group, plus members that
+  moved group with `setpgid`, signalled through a re-checked pidfd) get TERM, then
+  KILL, each with a 10 s grace period. The leader is reaped only once it has
+  exited and two consecutive session observations were empty. A `Z` thread-group
+  leader with `num_threads > 1` is still a live member; unusable thread metadata
+  fails closed. The unreaped leader pins the signalled ids until consumption.
+  Consecutive scans catch a one-scan gap, not arbitrary concurrent fork or
+  `setsid` escape; they do not make `/proc` observations atomic.
+- An undelivered leader status, a refused signal or a session still populated
+  after KILL is `cleanup-failed` (exit 1): nothing more is signalled and an
+  unknown status is never reported as success.
+- Descendants that start another session (`setsid`), including the qualification
+  supervisor's own step children, are not observed or signalled here; closing
+  them needs separately admitted containment such as a cgroup.
+- The benchmark lease fd must be at least 3; a standard-descriptor collision is
+  refused before dispatch. The descriptor is passed to the child, not verified
+  held: exclusion remains only while some holder keeps an OFD reference. Failed
+  inheritance or a child/descendant closing its descriptor can release the lease
+  after the parent closes its own copy, even with unresolved live work. Passing
+  alone proves neither lifetime custody nor containment (NAT-4 remains partial).
+  No parent-death signal is set: after the runner's death a surviving child has
+  no runner-owned timeout. The report can stay `running` with `dispatching` and
+  no pid if death precedes the dispatch receipt; only a published receipt gives
+  the leader pid. In this window, or when creation is indeterminate, the lease
+  field says passing is unconfirmed: it does not prove the child lacks a copy.
+  A definite not-passed label is reserved for established no-child paths.
+  These source/mock corrections do not establish actual OFD or parent-death
+  behavior; retained NAT-4 test names describe fd-passing or modeled references,
+  not real lease lifetime or parent death.
+
+This custody is proven only against synthetic process, signal, wait and lease
+fakes, not on real processes.
+
+Exit status: 0 success or valid preview, 2 invalid configuration/acknowledgement;
+the wrapper's preflight/lock refusal is 75 before a run directory is created.
+After dispatch, the child's positive failure code is passed through: a
+qualification lease race can legitimately return its own 75 after run-directory
+creation, and child exits 124/130 are also possible. Numeric exit alone does not
+distinguish those from wrapper outcomes: use `report.status` (`failed` for a
+child failure, `interrupted` for wrapper timeout 124 or interrupt 130,
+`cleanup-failed` for unsettled cleanup). Dispatch/report/publication/cleanup
+failures return 1. Reports never overwrite prior runs.
 
 ## Publish measured throughput as markdown
 
@@ -232,12 +314,10 @@ The writer refuses rather than approximating:
   or recursion-limit errors with the same exit status 2 before publishing.
   Inputs are not rewritten. This is error handling, not an input-size, memory,
   path-isolation or whole-publication transaction guarantee.
-- **No ranking across serving-MTP classes.** `ridge`, `heretic`, `obliterated`
-  and `fable` serve with `spec-type = draft-mtp`; `llama-bench` applies no draft
-  model to any of them. Ordering an MTP-served preset against a non-MTP-served
-  one by rates that were all measured without MTP would read as a ranking of the
-  weights, so it is refused. The index orders only within one class, and its
-  table is alphabetical.
+- **Keep draft modes separate.** A native `llama-bench` measurement without a
+  draft cannot establish DFlash throughput. Compare like-for-like settings;
+  use the serving endpoint to measure the actual target and draft pair.
+
 - **No two runs under one alias.** The surviving file would carry the other
   run's argv.
 - **No placement the alias does not serve.** The `-ts` in the recorded argv is
@@ -275,23 +355,10 @@ CPU benchmark, use the separate Python subcommand:
 
 ```bash
 python3 scripts/bench_report.py cpu-diagnostic \
-  heretic=logs/model-runs/benchmark-XXXXXXXX
+  gemma4-heretic=logs/model-runs/benchmark-XXXXXXXX
 ```
 
 This reads existing reports only; it neither authorizes nor executes a benchmark.
-For a separate CPU-only plan without launching a benchmark, preview:
-
-```bash
-bash scripts/benchmark-model.sh \
-  --model models/Qwen3.8-27B-Ridge-3.7bpw.gguf \
-  --devices none --gpu-layers 0
-```
-
-The preview omits a tensor split. Running the plan requires separate fit and
-ownership admission, plus `--confirm-kernel --execute`. An optional
-`--bench-binary` names a local executable; it does not build or install one.
-Neither the preview nor these options qualify the selected model.
-
 The recorded command must explicitly contain `-dev none -ngl 0 -o json`, the
 maintained `-m/-t/-p/-n/-r` arguments and no tensor split. Optional producer flags
 `-lm`, `-lzm`, `--repack`, `--no-warmup` and `--offline` are retained. Unknown or

@@ -32,11 +32,11 @@
       "llama-gguf"
     ]
   },
-  "commit": "ef6bc6f367082338006c8379bc7bcab3e1584766",
+  "commit": "ead0e29bd6ddf3aa6504eef4d39bb3355e01fa97",
   "local_patches": [
     {
-      "path": "upstream/patches/0001-convolution-kernel-types-ef6bc6f367.patch",
-      "sha256": "78c9300d0af6bb9c02c0159ea338dbe0b60db3dcef2612ddc2a8c73fb6cbd279"
+      "path": "upstream/patches/0001-router-ead0e29bd6.patch",
+      "sha256": "b86dd484f6573e52420f3a7d54ed84caf0268cb532f442826f99dbcdff6b9c7a"
     }
   ],
   "name": "llama.cpp",

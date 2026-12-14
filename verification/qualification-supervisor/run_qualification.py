@@ -10,6 +10,7 @@ qualification still fails closed.
 from __future__ import annotations
 
 from collections import Counter
+from contextlib import contextmanager
 import argparse
 import fcntl
 import hashlib
@@ -24,6 +25,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from qualification_cache import (Store, step_key, adopt_legacy_step, key_components,
                                  INCONCLUSIVE, EXIT_ADMISSION_REFUSED, EXIT_INCONCLUSIVE)
+from qualification_cgroup import cgroup_has_unit
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = ROOT / "verification" / "qualification-supervisor"
@@ -75,29 +77,50 @@ def quiet_timeout(raw: str | None) -> int:
 
 QUIET_WAIT_TIMEOUT = quiet_timeout(os.environ.get("HERMES_QUALIFICATION_QUIET_TIMEOUT"))
 UPSTREAM = (
-    (FOUNDATION / "download-state.json", FOUNDATION / "downloads-complete.ok", "72134030730"),
+    (FOUNDATION / "download-state.json", FOUNDATION / "downloads-complete.ok", "32796085940"),
     (FOUNDATION / "download-state-phase2.json", FOUNDATION / "downloads-phase2-complete.ok", "33184695056"),
     (FOUNDATION / "download-state-phase3.json", FOUNDATION / "downloads-phase3-complete.ok", "30987169046"),
-    (FOUNDATION / "download-state-phase4.json", FOUNDATION / "downloads-phase4-complete.ok", "98653778996"),
+    (FOUNDATION / "download-state-phase4.json", FOUNDATION / "downloads-phase4-complete.ok", "25941263492"),
 )
 STEPS = (
     ("candidate-policy", [sys.executable, str(
         ROOT / "verification/candidate-qualification/gate_candidate_policy.py")]),
-    ("wemm-embeddings", ["/usr/bin/bash", str(
-        ROOT / "verification/candidate-qualification/run_wemm.sh")]),
     ("router-reload-presets", ["/usr/bin/systemctl", "--user", "restart", "llama-router.service"]),
     ("router-models", [sys.executable, str(ROOT / "verification/router-functional/gate_router_models.py")]),
-    ("embeddings", [sys.executable, str(FOUNDATION / "validators/gate_embeddings.py")]),
-    ("reranker", [sys.executable, str(FOUNDATION / "validators/gate_reranker.py")]),
-    ("fim", [sys.executable, str(FOUNDATION / "validators/gate_fim.py")]),
-    ("asr", [str(ASR_PYTHON), str(FOUNDATION / "validators/gate_asr.py")]),
     ("computer-use-grounding", ["/usr/bin/bash", str(ROOT / "verification/computer-use-grounding/run_when_idle.sh")]),
-    ("tts-asr-roundtrip", ["/usr/bin/bash", str(ROOT / "verification/tts-local/run_serialized.sh")]),
-    ("repository-agent", ["/usr/bin/bash", str(ROOT / "verification/repository-agent/run_serialized.sh")]),
     ("generative-media-functional", ["/usr/bin/bash", str(ROOT / "verification/generative-media/run_functional_serialized.sh")]),
 )
 child: subprocess.Popen | None = None
 stop_signal: int | None = None
+_step_creating = False
+_publication_check = None
+_publication_descriptor = None
+
+
+class StepCustodyUnresolved(RuntimeError):
+    """No settled direct-child/creation outcome; never publish a normal refusal.
+
+    An inherited cooperative lock reference is not descendant containment,
+    a resource/deadline bound, or proof that a wait status was delivered.
+    """
+
+
+@contextmanager
+def publication_lease(check, *, descriptor=None):
+    """Give callbacks publication authority only while a validated lease is held."""
+    global _publication_check, _publication_descriptor
+    if _publication_check is not None:
+        raise RuntimeError('qualification publication lease already owned')
+    if descriptor is not None and (type(descriptor) is not int or descriptor < 0):
+        raise ValueError('invalid publication lease descriptor')
+    check()
+    _publication_check = check
+    _publication_descriptor = descriptor
+    try:
+        yield
+    finally:
+        _publication_check = None
+        _publication_descriptor = None
 
 
 # Re-verifying files that already exist rewrites these on every boot: they say
@@ -239,6 +262,10 @@ def atomic_json(value: dict) -> None:
     try:
         os.fsync(directory)
     except OSError:
+        if str(value.get('status', '')).startswith('role-qualification-'):
+            # Role eligibility is fenced until this terminal publication is
+            # durable. Do not release it after an unacknowledged directory sync.
+            raise
         # Some filesystems refuse to sync a directory. The rename already
         # happened, so the state on disk is whole either way.
         pass
@@ -380,20 +407,22 @@ def classify_conflict(command: str, cwd: str, cgroup: str) -> str | None:
     The managed router is the single exception, and it is excused by its cgroup
     rather than by its name: llama-server started by hand is still a conflict.
     """
-    managed_router = ROUTER_UNIT in cgroup
+    managed_router = cgroup_has_unit(cgroup, ROUTER_UNIT)
     if DOWNLOAD_UNIT_PREFIX in cgroup:
         # Named by cgroup, before the command tests: a queue runs python3 and
         # aria2c, which would otherwise be classified transfer or
         # workspace-python and let the qualification walk into a refused gate.
         return "download-queue"
+    if command.startswith(INFERENCE_PREFIX) or command in INFERENCE_COMMANDS:
+        # Inference identity outranks cwd: a server launched from a kernel tree
+        # is not compiler work and must never inherit the kernel-only exception.
+        return None if managed_router else "inference"
     if KERNEL_TREE in cwd:
         return "kernel-build"
     if command in BUILD_COMMANDS:
         return "build"
     if command in TRANSFER_COMMANDS:
         return "transfer"
-    if command.startswith(INFERENCE_PREFIX) or command in INFERENCE_COMMANDS:
-        return None if managed_router else "inference"
     if command.startswith("python") and under(cwd, str(ROOT)):
         # A gate, a downloader or a test run out of this workspace. Which one it
         # is cannot be told from comm, and every one of them is a conflict.
@@ -533,15 +562,27 @@ def summarize_conflicts(active: list[dict], sample_limit: int = CONFLICT_SAMPLE_
             f"sample={sample} omitted={omitted}")
 
 
-def wait_for_quiet(state: dict, timeout: int = QUIET_WAIT_TIMEOUT) -> None:
+def wait_for_quiet(state: dict, timeout: int = QUIET_WAIT_TIMEOUT, *,
+                   allowed_conflicts=frozenset()) -> None:
+    allowed_conflicts = frozenset(allowed_conflicts)
+    if allowed_conflicts not in (frozenset(), frozenset({'kernel-build'})):
+        raise ValueError('only the explicit role kernel-build exception is supported')
+    if allowed_conflicts:
+        from hermes_role_gate import kernel_compile_conflict
     quiet = 0
     last_key = None
     last_logged = float("-inf")
     deadline = time.monotonic() + timeout
     while quiet < 2:
+        if allowed_conflicts and WAIVED_CONFLICTS:
+            raise ValueError('role conflict waivers forbidden')
         active = [item for item in conflicts()
-                  if item.get("reason") in QUALIFICATION_BLOCKING_REASONS]
+                  if item.get("reason") in QUALIFICATION_BLOCKING_REASONS
+                  and not (item.get("reason") in allowed_conflicts
+                           and kernel_compile_conflict(item))]
         available = mem_available()
+        if allowed_conflicts and WAIVED_CONFLICTS:
+            raise ValueError('role conflict waivers forbidden')
         reasons = []
         if active:
             reasons.append(f"conflicts={summarize_conflicts(active)}")
@@ -562,7 +603,11 @@ def wait_for_quiet(state: dict, timeout: int = QUIET_WAIT_TIMEOUT) -> None:
         else:
             quiet += 1
             last_key = None
-            log(f"safe-host quiet poll {quiet}/2 MemAvailable={available}")
+            if allowed_conflicts:
+                log(f"kernel-exception quiet poll {quiet}/2 MemAvailable={available} "
+                    f"allowed_conflicts={sorted(allowed_conflicts)}; not clean-host proof")
+            else:
+                log(f"safe-host quiet poll {quiet}/2 MemAvailable={available}")
         state.update({"status": "waiting-safe-host", "updated_at": now()})
         atomic_json(state)
         if quiet < 2:
@@ -584,6 +629,16 @@ def wait_for_quiet(state: dict, timeout: int = QUIET_WAIT_TIMEOUT) -> None:
 def on_signal(signum: int, _frame) -> None:
     global stop_signal
     stop_signal = signum
+    if _step_creating:
+        # A catchable callback must not unwind Popen before its returned
+        # handle is adopted. Replay the signal under normal lease checks
+        # immediately after adoption, without publishing in this window.
+        return
+    if _publication_check is None:
+        # Preparation, busy refusal and post-release signals cannot publish over
+        # another supervisor, or forward to a stale child from an earlier run.
+        raise SystemExit(128 + signum)
+    _publication_check()
     log(f"received signal {signum}")
     if child is not None and child.poll() is None:
         try:
@@ -597,9 +652,17 @@ def on_signal(signum: int, _frame) -> None:
     raise SystemExit(128 + signum)
 
 
-def run_step(name: str, command: list[str], state: dict, before_start=None) -> int:
-    global child
-    wait_for_quiet(state)
+def run_step(name: str, command: list[str], state: dict, before_start=None, *,
+             allowed_conflicts=frozenset()) -> int:
+    global child, _step_creating
+    if _publication_check is None or _publication_descriptor is None:
+        raise ValueError('managed step requires an owned publication lease descriptor')
+    if allowed_conflicts:
+        if name != 'candidate-policy' or before_start is None:
+            raise ValueError('role exception requires guarded candidate-policy preflight')
+        wait_for_quiet(state, allowed_conflicts=allowed_conflicts)
+    else:
+        wait_for_quiet(state)
     if before_start is not None:
         before_start()
     step = {
@@ -610,6 +673,9 @@ def run_step(name: str, command: list[str], state: dict, before_start=None) -> i
         "benchmarking_performed": False,
         "benchmark_performed": False,
     }
+    if allowed_conflicts:
+        step['allowed_conflicts'] = sorted(allowed_conflicts)
+        step['host_admission'] = 'kernel-build-only-exception'
     state["steps"][name] = step
     state.update({"status": "running", "current_step": name, "updated_at": now()})
     atomic_json(state)
@@ -622,10 +688,71 @@ def run_step(name: str, command: list[str], state: dict, before_start=None) -> i
     atomic_json(state)
     environment = dict(os.environ, QUALIFICATION_PERFORMANCE_PATH=str(performance_path))
     log(f"step start name={name}")
-    with step_log.open("ab") as output:
-        child = subprocess.Popen(command, cwd=ROOT, stdout=output, stderr=subprocess.STDOUT, start_new_session=True, env=environment)
-        rc = child.wait()
-    child = None
+    owned_child = None
+    creation_attempted = False
+    try:
+        with step_log.open("ab") as output:
+            exclusion_fd = None
+            _step_creating = True
+            try:
+                try:
+                    _publication_check()
+                    # A separate non-stdio descriptor survives close_fds/stdio
+                    # remapping in the cooperative child, even if the caller
+                    # unwinds or dies before receiving/adopting its Popen handle.
+                    exclusion_fd = fcntl.fcntl(_publication_descriptor, fcntl.F_DUPFD_CLOEXEC, 3)
+                    creation_attempted = True
+                    owned_child = subprocess.Popen(
+                        command, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=output,
+                        stderr=subprocess.STDOUT, start_new_session=True, env=environment,
+                        close_fds=True, pass_fds=(exclusion_fd,))
+                    child = owned_child
+                finally:
+                    _step_creating = False
+                if stop_signal is not None:
+                    on_signal(stop_signal, None)
+                rc = owned_child.wait()
+            except BaseException as original_error:
+                # A signal callback can fail in lease checking or logging. Settle
+                # the returned direct child before propagating that failure; use
+                # Popen's own signalling, not a numeric process-group guess after
+                # a failed wait. This is direct-child cleanup, NOT proof of a
+                # complete descendant-domain closure. The inherited descriptor is
+                # a cooperative exclusion handoff, not a cleanup certificate.
+                if owned_child is None and creation_attempted:
+                    raise StepCustodyUnresolved('step creation failed before child adoption') from original_error
+                if owned_child is not None:
+                    try:
+                        try:
+                            owned_child.kill()
+                        finally:
+                            owned_child.wait()
+                    except BaseException as cleanup_error:
+                        if owned_child.returncode is None:
+                            raise StepCustodyUnresolved('direct-child cleanup/status remains unresolved') from cleanup_error
+                        raise
+                raise
+            finally:
+                # Retain the handle when even cleanup cannot establish an exit.
+                # Such an error still requires the caller's execution HOLD; it is
+                # not permission to release exclusion with live descendants.
+                if owned_child is not None and owned_child.returncode is not None:
+                    child = None
+                if exclusion_fd is not None:
+                    try:
+                        os.close(exclusion_fd)
+                    except BaseException as close_error:
+                        if creation_attempted and (owned_child is None or owned_child.returncode is None):
+                            raise StepCustodyUnresolved('exclusion-copy close failed with unresolved custody') from close_error
+                        raise
+    except BaseException as boundary_error:
+        # stdout context exit can itself replace the cleanup exception. Keep
+        # the custody classification across that outer resource boundary.
+        if creation_attempted and (owned_child is None or owned_child.returncode is None):
+            if isinstance(boundary_error, StepCustodyUnresolved):
+                raise
+            raise StepCustodyUnresolved('output context failed with unresolved step custody') from boundary_error
+        raise
     step.update({"finished_at": now(), "exit_code": rc, "status": exit_status(rc)})
     state["updated_at"] = now()
     atomic_json(state)
@@ -721,13 +848,34 @@ def execute_qualification(name, command, state):
 
 def main(argv=()) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--gate', action='append', choices=[name for name, _ in STEPS])
+    parser.add_argument('--gate', action='append', choices=[name for name, _ in STEPS] + ['hermes-tool-free-roles'])
     parser.add_argument('--model', action='append', help='router/repository preset')
     parser.add_argument('--requalify', action='store_true')
     parser.add_argument('--stability-runs', type=int, default=1)
     parser.add_argument('--plan', action='store_true', help='report gate reuse without starting workloads or writing state')
     parser.add_argument('--migrate-passes', action='store_true', help='import eligible legacy passes only; no workloads')
+    parser.add_argument('--role-contract', type=Path, help='sanitized pinned role admission/provenance document')
+    parser.add_argument('--role-contract-sha256', help='reviewed role-contract file SHA256')
+    parser.add_argument('--confirm-idle-clients', action='store_true', help='operator has arranged no router clients for the entire role run (not a lease)')
+    parser.add_argument('--allow-kernel-compile', action='store_true',
+                        help='role gate only: reviewed admission/2 permits exactly kernel-build; never an inherited waiver')
     args = parser.parse_args(argv)
+    if 'hermes-tool-free-roles' in (args.gate or []):
+        if (args.gate != ['hermes-tool-free-roles'] or not args.model or len(args.model) != 1
+                or args.migrate_passes or args.stability_runs != 1):
+            parser.error('role qualification requires only its explicit gate and exactly one model')
+        from qualification_cache import preset_values
+        try:
+            preset_values(args.model[0])
+        except (ValueError, OSError) as error:
+            parser.error(str(error))
+        import hermes_role_gate
+        if args.plan:
+            print(json.dumps(hermes_role_gate.plan(args.model[0], allow_kernel_compile=args.allow_kernel_compile), indent=2))
+            return 0
+        return hermes_role_gate.execute(sys.modules[__name__], args)
+    if args.role_contract or args.role_contract_sha256 or args.confirm_idle_clients or args.allow_kernel_compile:
+        parser.error('role options require --gate hermes-tool-free-roles')
     if not 1 <= args.stability_runs <= 100:
         parser.error('--stability-runs must be between 1 and 100')
     if args.stability_runs > 1:
@@ -755,9 +903,7 @@ def main(argv=()) -> int:
                 preset_values(model)
             except (ValueError, OSError) as error:
                 parser.error(str(error))
-        selected &= {'router-models', 'repository-agent', 'candidate-policy', 'router-reload-presets'}
-        if 'repository-agent' in selected and not set(args.model) <= {'heretic', 'qwen3-coder-next'}:
-            selected.remove('repository-agent')
+        selected &= {'router-models', 'candidate-policy', 'router-reload-presets'}
         if not selected - {'candidate-policy', 'router-reload-presets'}:
             parser.error('no applicable model gate selected')
     os.environ['HERMES_REQUALIFY'] = '1' if args.requalify else '0'
@@ -774,12 +920,38 @@ def main(argv=()) -> int:
     HERE.mkdir(parents=True, exist_ok=True)
     (HERE / "evidence").mkdir(parents=True, exist_ok=True)
     prepare_child_environment()
-    lock_handle = LOCK.open("a+")
-    try:
-        fcntl.flock(lock_handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        log("another qualification supervisor owns the lock")
-        return 75
+    return _run_locked(args, selected)
+
+
+def _run_locked(args, selected):
+    # Close deterministically even when a caller retains an exception traceback.
+    with LOCK.open("a+") as lock_handle:
+        try:
+            fcntl.flock(lock_handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            log("another qualification supervisor owns the lock")
+            return 75
+        def check():
+            os.fstat(lock_handle.fileno())
+        with publication_lease(check, descriptor=lock_handle.fileno()):
+            try:
+                return _run_legacy(args, selected)
+            except StepCustodyUnresolved:
+                # Leave the running/pending record intact: neither a false
+                # failed/finished record nor fallible publication can settle
+                # this custody. A cooperating child retains the exclusion
+                # reference; a separate native/domain proof is still needed.
+                return EXIT_INCONCLUSIVE
+            except Exception as error:  # noqa: BLE001 - publish before releasing the lease
+                state = load_state()
+                state.update({"status": "failed", "error": f"{type(error).__name__}: {error}",
+                              "updated_at": now()})
+                atomic_json(state)
+                log(f"fatal {type(error).__name__}: {error}")
+                raise
+
+
+def _run_legacy(args, selected):
     state = load_state()
     imported = []
     if not args.requalify:
@@ -951,9 +1123,7 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main(sys.argv[1:]))
     except Exception as error:  # noqa: BLE001 - durable failure evidence is required
-        HERE.mkdir(parents=True, exist_ok=True)
-        state = load_state()
-        state.update({"status": "failed", "error": f"{type(error).__name__}: {error}", "updated_at": now()})
-        atomic_json(state)
-        log(f"fatal {type(error).__name__}: {error}")
+        # Owned execution published before releasing its lease; preparation and
+        # acquisition failures must never overwrite another owner's state.
+        print(f"fatal {type(error).__name__}: {error}", file=sys.stderr)
         raise SystemExit(1)
