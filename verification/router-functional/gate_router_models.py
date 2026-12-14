@@ -48,10 +48,9 @@ from run_qualification import (  # noqa: E402
 )
 
 BASE = "http://127.0.0.1:8080"
-# Empty since the text-only Gemma alias retired on 2026-12-13: its weights are
-# served only by the vision preset, which this gate checks for image grounding.
-# Its chat checks ran against the retired alias; folding check_model into vision
-# presets changes every vision receipt and waits for qualification to resume.
+# Empty since the text-only Gemma alias retired on 2026-12-13. A vision preset is
+# checked as a chat model and for image grounding in one load (check_model with
+# vision=True), so no alias needs to sit in both lists.
 CHAT_MODELS: list[str] = []
 VISION_MODELS = ["gemma4-heretic-vision"]
 VISION_FIXTURE = ROOT / "verification/computer-use-grounding/fixtures/screen-app.png"
@@ -370,8 +369,9 @@ def record_release(result: dict, before: dict) -> None:
         problems.append(f"swap grew by {swap_growth} bytes")
 
 
-def check_model(model: str) -> dict:
-    required = checks_for(model)
+def check_model(model: str, vision: bool = False) -> dict:
+    """Qualify one preset in a single load; a vision preset also answers the image check."""
+    required = checks_for(model) + (("vision_grounding",) if vision else ())
     before = sample("before")
     result: dict = {"model": model, "before": before, "checks": {}, "problems": [],
                     "required_checks": list(required),
@@ -463,6 +463,8 @@ def check_model(model: str) -> dict:
             result["tool_policy"] = (
                 "low-privilege candidate: no tools payload was sent, so no tool-call "
                 "capability is claimed for this preset")
+        if vision:
+            result["checks"]["vision_grounding"] = vision_grounding(model)
         result["metadata"] = model_metadata(model)
         result["loaded"] = sample("loaded")
         record_late_conflicts(result)
@@ -482,43 +484,27 @@ def check_model(model: str) -> dict:
     return result
 
 
-def check_vision_model(model: str) -> dict:
-    before = sample("before")
-    result: dict = {"model": model, "before": before, "checks": {}, "problems": []}
-    conflicts = blocked_workloads()
-    if conflicts:
-        return admission_refusal(result, conflicts)
-    try:
-        encoded = base64.b64encode(VISION_FIXTURE.read_bytes()).decode()
-        response = chat(
-            model,
-            [
-                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded}"}},
-                {
-                    "type": "text",
-                    "text": "What is the exact label of the prominent blue button? Reply with exactly that label.",
-                },
-            ],
-        )
-        text = (response["message"].get("content") or "").strip()
-        result["checks"]["vision_grounding"] = {"pass": text == "Run Gate", "content": text}
-        result["metadata"] = model_metadata(model)
-        result["loaded"] = sample("loaded")
-        record_late_conflicts(result)
-    except Exception as error:  # noqa: BLE001 - every model must leave evidence
-        result["problems"].append(f"functional error: {type(error).__name__}: {error}"[:500])
-    finally:
-        try:
-            unload(model)
-        except Exception as error:  # noqa: BLE001
-            result["problems"].append(f"unload error: {type(error).__name__}: {error}"[:500])
-        record_release(result, before)
-    result["pass"] = (
-        not result["problems"]
-        and result["checks"].get("vision_grounding", {}).get("pass") is True
+def vision_grounding(model: str) -> dict:
+    """Ask the loaded preset to read the fixture screenshot's button label."""
+    encoded = base64.b64encode(VISION_FIXTURE.read_bytes()).decode()
+    response = chat(
+        model,
+        [
+            {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded}"}},
+            {
+                "type": "text",
+                "text": "What is the exact label of the prominent blue button? Reply with exactly that label.",
+            },
+        ],
     )
-    return result
+    text = (response["message"].get("content") or "").strip()
+    return {"pass": text == "Run Gate", "content": text}
 
+
+def check_vision_model(model: str) -> dict:
+    """A vision preset is still a chat model: the chat checks and the image check
+    run against one load and land in one receipt."""
+    return check_model(model, vision=True)
 
 def write_atomic(payload: dict) -> None:
     OUT.mkdir(parents=True, exist_ok=True)

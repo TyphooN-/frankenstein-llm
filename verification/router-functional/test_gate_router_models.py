@@ -169,9 +169,12 @@ class RouterFunctionalGateTests(unittest.TestCase):
         ]
         captured: list[dict] = []
 
-        def fake_chat(model: str, content: list[dict], **_kwargs) -> dict:
-            captured.extend(content)
-            return {"message": {"content": "Run Gate"}}
+        def fake_chat(model: str, content, **kwargs) -> dict:
+            if isinstance(content, list):
+                captured.extend(content)
+                return {"message": {"content": "Run Gate"}}
+            text = '{"status":"ready","count":3}' if kwargs.get("schema") else "PONG"
+            return {"message": {"content": text}}
 
         with (
             patch.object(module, "sample", side_effect=samples),
@@ -186,7 +189,34 @@ class RouterFunctionalGateTests(unittest.TestCase):
 
         self.assertTrue(result["pass"])
         self.assertTrue(captured[0]["image_url"]["url"].startswith("data:image/png;base64,"))
+        # One load serves both: the chat checks and the image check.
+        self.assertEqual(set(module.READER_CHECKS) | {"vision_grounding"}, set(result["checks"]))
         unload.assert_called_once_with(module.VISION_MODELS[0])
+
+    def test_a_vision_preset_fails_on_either_kind_of_check(self):
+        state = {"mem_available_bytes": 50 << 30, "swap_used_bytes": 0,
+                 "vram_used_bytes": {"card0": 0}}
+        for broken in ("image", "chat"):
+            with self.subTest(broken=broken):
+                def fake_chat(_model, content, **kwargs):
+                    if isinstance(content, list):
+                        return {"message": {"content": "Cancel" if broken == "image" else "Run Gate"}}
+                    if kwargs.get("schema"):
+                        return {"message": {"content": '{"status":"ready","count":3}'}}
+                    return {"message": {"content": "pong" if broken == "chat" else "PONG"}}
+
+                with (
+                    patch.object(module, "sample", return_value=state),
+                    patch.object(module, "blocked_workloads", return_value=[]),
+                    patch.object(module, "chat", side_effect=fake_chat),
+                    patch.object(module, "checks_for", return_value=module.READER_CHECKS),
+                    patch.object(module, "model_metadata", return_value={"id": "candidate"}),
+                    patch.object(module, "unload"),
+                ):
+                    result = module.check_vision_model("candidate")
+                self.assertFalse(result["pass"])
+                failed = {name for name, check in result["checks"].items() if not check["pass"]}
+                self.assertEqual({"vision_grounding"} if broken == "image" else {"coherence"}, failed)
 
 
 class LateConflictIntegrationTests(unittest.TestCase):
@@ -196,8 +226,8 @@ class LateConflictIntegrationTests(unittest.TestCase):
                  "vram_used_bytes": {"card0": 0}}
         for vision in (False, True):
             with self.subTest(vision=vision):
-                def chat(_model, _prompt, **kwargs):
-                    if vision:
+                def chat(_model, prompt, **kwargs):
+                    if isinstance(prompt, list):
                         return {"message": {"content": "Run Gate"}}
                     content = '{"status":"ready","count":3}' if kwargs.get("schema") else "PONG"
                     return {"message": {"content": content}}
