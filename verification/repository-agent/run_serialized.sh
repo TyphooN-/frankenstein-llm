@@ -10,10 +10,18 @@ set -uo pipefail
 ROOT=/home/typhoon/git/frankenstein-llm
 GATE=$ROOT/verification/repository-agent/gate_repo_agent.py
 LOG=$ROOT/verification/repository-agent/evidence/repo-agent-runner.log
-MODELS=(heretic qwen3-coder-next)
+MODELS=()
 mkdir -p "$(dirname "$LOG")"
 exec >>"$LOG" 2>&1
 printf 'runner start %s\n' "$(date -Is)"
+
+# The heretic and qwen3-coder-next lanes are retired and no preset is admitted
+# (ALLOWED_MODELS in gate_repo_agent.py is empty), so stop before touching the
+# router rather than loading presets that no longer exist.
+if [ "${#MODELS[@]}" -eq 0 ]; then
+  printf 'repository agent skipped: no admitted preset %s\n' "$(date -Is)"
+  exit 0
+fi
 
 # Do not trigger router model loading if a new heavy workload appeared.
 if ! "$ROOT/venvs/computer-use/bin/python" \

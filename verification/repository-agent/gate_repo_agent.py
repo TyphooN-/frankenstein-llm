@@ -53,12 +53,14 @@ from qualification_cache import (model_key, run_cached, digest, key_components,
 from candidate_policy import candidate_for_preset, tool_grant_allowed  # noqa: E402
 
 ROUTER = "http://127.0.0.1:8080/v1/chat/completions"
-# The incumbent preset and the reviewed repository-agent candidate. The A/B runs
-# them one after another through the same fixture and the same oracle; the router
-# keeps a single model resident, so they never overlap.
-DEFAULT_MODEL = "heretic"
-CANDIDATE_MODEL = "qwen3-coder-next"
-ALLOWED_MODELS = (DEFAULT_MODEL, CANDIDATE_MODEL)
+# This gate ran an A/B: the incumbent ``heretic`` preset against the reviewed
+# ``qwen3-coder-next`` candidate, one after the other through the same fixture
+# and oracle. Both presets are retired (Qwen3 under ADR 0011), and every current
+# router preset is a low-privilege reader with no tool grant, so no lane is
+# admitted. Admitting one is a privilege decision in candidate_policy.py first,
+# then an entry here; until then the gate refuses before touching the router.
+DEFAULT_MODEL: str | None = None
+ALLOWED_MODELS: tuple[str, ...] = ()
 MAX_TURNS = 8
 MAX_FILE_BYTES = 64 * 1024
 SOURCE_FIXTURE = Path(__file__).resolve().parent / "fixture"
@@ -260,13 +262,17 @@ def resolve_model(model: str) -> str:
             f"{model!r} is a low-privilege candidate; this gate grants executable "
             "tools and must never be pointed at one")
     if model not in ALLOWED_MODELS:
+        if not ALLOWED_MODELS:
+            raise SystemExit(
+                f"{model!r} is not an admitted repository-agent preset; none is "
+                "admitted while every router preset is a low-privilege reader")
         raise SystemExit(
             f"{model!r} is not an admitted repository-agent preset; expected one of "
             f"{list(ALLOWED_MODELS)}")
     return model
 
 
-def router_call(messages: list[dict], model: str = DEFAULT_MODEL) -> dict:
+def router_call(messages: list[dict], model: str) -> dict:
     payload = {
         "model": model,
         "messages": messages,
@@ -285,7 +291,7 @@ def router_call(messages: list[dict], model: str = DEFAULT_MODEL) -> dict:
         return result
 
 
-def run_agent(root: Path, call=router_call) -> dict:
+def run_agent(root: Path, call) -> dict:
     messages = [
         {"role": "system", "content": "You are a bounded repository repair agent. Inspect files, implement the smallest fix, and run tests. Never claim success without a passing run_tests result."},
         {"role": "user", "content": "Fix calculator.add so it correctly adds integers, including negative values. Keep scope minimal and run the tests."},
@@ -377,7 +383,7 @@ def publish_evidence(path: Path, value: dict) -> None:
         os.close(directory)
 
 
-def qualify(root: Path, model: str, call=router_call, postcheck=None) -> dict:
+def qualify(root: Path, model: str, call, postcheck=None) -> dict:
     """Run one model after invalidating any older verdict for that model.
 
     The in-progress record lands before the first router call, so a run that
@@ -431,6 +437,10 @@ def main() -> int:
     parser.add_argument('--requalify', action='store_true')
     parser.add_argument('--plan', action='store_true')
     args = parser.parse_args()
+    if args.model is None:
+        raise SystemExit(
+            "no repository-agent preset is admitted: the heretic and qwen3-coder-next "
+            "lanes are retired and every current preset is a low-privilege reader")
     model = resolve_model(args.model)
     selected = json.loads(os.environ.get('HERMES_QUALIFY_MODELS', '[]'))
     if selected and model not in selected:

@@ -701,10 +701,23 @@ class EvidenceLifecycleTests(unittest.TestCase):
 class ModelSelectionTests(unittest.TestCase):
     """This gate hands out executable tools, so it is picky about who gets them."""
 
-    def test_the_incumbent_and_the_reviewed_candidate_are_both_admitted(self):
+    def test_no_lane_is_admitted_while_every_preset_is_low_privilege(self):
+        # The A/B's incumbent and candidate presets both retired, and every
+        # current router preset is a reader with no tool grant.
+        self.assertEqual((), gate.ALLOWED_MODELS)
+        self.assertIsNone(gate.DEFAULT_MODEL)
         for model in ("heretic", "qwen3-coder-next"):
             with self.subTest(model=model):
-                self.assertEqual(model, gate.resolve_model(model))
+                with self.assertRaises(SystemExit) as refused:
+                    gate.resolve_model(model)
+                self.assertIn("none is admitted", str(refused.exception))
+
+    def test_running_without_an_admitted_lane_names_the_reason(self):
+        import sys
+        with unittest.mock.patch.object(sys, "argv", ["gate"]):
+            with self.assertRaises(SystemExit) as refused:
+                gate.main()
+        self.assertIn("no repository-agent preset is admitted", str(refused.exception))
 
     def test_an_unlisted_preset_is_refused(self):
         for model in ("ridge", "phr00ty", "", "../heretic"):
