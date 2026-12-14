@@ -314,11 +314,11 @@ pub fn load_serving(path: &Path) -> std::result::Result<Serving, ConfigError> {
     let host = v
         .get("host")
         .and_then(|h| h.as_str())
-        .ok_or_else(|| ConfigError::ServingHostPort)?;
+        .ok_or(ConfigError::ServingHostPort)?;
     let port = v
         .get("port")
         .and_then(|p| p.as_u64())
-        .ok_or_else(|| ConfigError::ServingPort)?;
+        .ok_or(ConfigError::ServingPort)?;
     // The Python reference requires the object to contain *only* host and
     // port. Enforce that.
     let keys: Vec<&str> = v

@@ -264,7 +264,10 @@ mod tests {
             lock_path_for(Path::new("/v/glm53flash-local/manifest.tsv")),
             Path::new("/v/glm53flash-local/manifest.lock")
         );
-        assert_eq!(lock_path_for(Path::new("/q/queue")), Path::new("/q/queue.lock"));
+        assert_eq!(
+            lock_path_for(Path::new("/q/queue")),
+            Path::new("/q/queue.lock")
+        );
     }
 
     #[test]

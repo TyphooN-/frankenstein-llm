@@ -378,8 +378,9 @@ pub fn confirm_at_window_close(file: &ArtifactFile, outcome: Outcome) -> Outcome
             outcome
         }
         (Ok(_), Some(_)) => Outcome::ChangedDuringRead {
-            reason: "when the verification window closed, the path named a different or modified file"
-                .to_string(),
+            reason:
+                "when the verification window closed, the path named a different or modified file"
+                    .to_string(),
         },
         (Err(error), Some(_)) if absent(&error) => Outcome::ChangedDuringRead {
             reason: "the file was removed before the verification window closed".to_string(),
@@ -637,8 +638,7 @@ mod tests {
             largest_request: 0,
         };
         let mut buffer = vec![0u8; 4096];
-        let digest =
-            hash_stream(&mut million, 1_000_000, &mut buffer, &mut none, &never).unwrap();
+        let digest = hash_stream(&mut million, 1_000_000, &mut buffer, &mut none, &never).unwrap();
         assert_eq!(
             digest.sha256,
             "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"
@@ -1086,7 +1086,10 @@ mod tests {
             confirm_at_window_close(&file, verified),
             Outcome::ChangedDuringRead { .. }
         ));
-        assert_eq!(confirm_at_window_close(&file, Outcome::Missing), Outcome::Missing);
+        assert_eq!(
+            confirm_at_window_close(&file, Outcome::Missing),
+            Outcome::Missing
+        );
         scratch.artifact("weights.bin", b"abc");
         assert!(matches!(
             confirm_at_window_close(&file, Outcome::Missing),
@@ -1095,7 +1098,10 @@ mod tests {
         let unsafe_path = Outcome::UnsafePath {
             reason: "kept".to_string(),
         };
-        assert_eq!(confirm_at_window_close(&file, unsafe_path.clone()), unsafe_path);
+        assert_eq!(
+            confirm_at_window_close(&file, unsafe_path.clone()),
+            unsafe_path
+        );
     }
 
     #[test]

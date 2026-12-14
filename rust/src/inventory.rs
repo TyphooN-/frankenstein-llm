@@ -58,7 +58,14 @@ pub const PRESETS: &str = "llama-models.ini";
 pub const SIDECAR_ENV_DIRECTORY: &str = "services";
 
 const QUEUE_SOURCE_KEYS: &[&str] = &["format", "id", "manifest", "writer_lock", "writers"];
-const DESCRIBED_SOURCE_KEYS: &[&str] = &["artifact", "format", "id", "manifest", "writer_lock", "writers"];
+const DESCRIBED_SOURCE_KEYS: &[&str] = &[
+    "artifact",
+    "format",
+    "id",
+    "manifest",
+    "writer_lock",
+    "writers",
+];
 
 /// Why a model file that is loaded cannot be verified.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -76,7 +83,10 @@ pub enum UncoveredClass {
 impl UncoveredClass {
     const NAMES: [(&'static str, Self); 3] = [
         ("local-conversion", Self::LocalConversion),
-        ("digest-without-recorded-size", Self::DigestWithoutRecordedSize),
+        (
+            "digest-without-recorded-size",
+            Self::DigestWithoutRecordedSize,
+        ),
         ("no-recorded-identity", Self::NoRecordedIdentity),
     ];
 
@@ -458,8 +468,7 @@ impl NamedArtifact {
 fn load_tsv(path: &Path, spec: &TsvArtifact) -> Result<QueueManifest, ManifestError> {
     let bytes = read_bounded(path, MAX_MANIFEST_BYTES)?;
     let p = Parse::new(path);
-    let text =
-        std::str::from_utf8(&bytes).map_err(|e| p.error("$", format!("not UTF-8: {e}")))?;
+    let text = std::str::from_utf8(&bytes).map_err(|e| p.error("$", format!("not UTF-8: {e}")))?;
     if text.contains('\r') {
         return Err(p.error("$", "contains a carriage return; rows end with LF only"));
     }
@@ -844,7 +853,10 @@ mod tests {
             scratch.0.join("shards/manifest.lock")
         );
         let shards = &inventory.sources[1].manifest.artifacts[0];
-        assert_eq!((shards.repository.as_str(), shards.revision.as_str()), ("owner/shards", "main"));
+        assert_eq!(
+            (shards.repository.as_str(), shards.revision.as_str()),
+            ("owner/shards", "main")
+        );
         assert_eq!(shards.files.len(), 2);
         assert_eq!(
             shards.files[1].destination,
@@ -876,37 +888,80 @@ mod tests {
         assert!(message.contains("manifest.lock"), "{message}");
     }
 
+    /// One way to break an inventory document, named by the JSON path it breaks.
+    type Mutation = Box<dyn Fn(&mut Value)>;
+
     #[test]
     fn structural_problems_reject_the_whole_inventory() {
         let scratch = Scratch::new("structure");
-        let cases: Vec<(&str, Box<dyn Fn(&mut Value)>)> = vec![
-            ("$.schema", Box::new(|v| v["schema"] = json!("frankenctl-artifact-inventory/2"))),
+        let cases: Vec<(&str, Mutation)> = vec![
+            (
+                "$.schema",
+                Box::new(|v| v["schema"] = json!("frankenctl-artifact-inventory/2")),
+            ),
             ("$", Box::new(|v| v["extra"] = json!(1))),
-            ("$.sources[0].format", Box::new(|v| v["sources"][0]["format"] = json!("research-inventory/1"))),
-            ("$.sources[0].id", Box::new(|v| v["sources"][0]["id"] = json!("Queue"))),
-            ("$.sources[1].id", Box::new(|v| v["sources"][1]["id"] = json!("queue"))),
-            ("$.sources[0].manifest", Box::new(|v| v["sources"][0]["manifest"] = json!("../outside.json"))),
-            ("$.sources[0].writers", Box::new(|v| v["sources"][0]["writers"] = json!([]))),
-            ("$.sources[1].artifact", Box::new(|v| {
-                v["sources"][1]["artifact"].as_object_mut().unwrap().remove("expected_rows");
-            })),
-            ("$.sources[1].artifact.destination_directory", Box::new(|v| {
-                v["sources"][1]["artifact"]["destination_directory"] = json!("models/shards")
-            })),
-            ("$.sources[1].artifact.repository", Box::new(|v| {
-                v["sources"][1]["artifact"]["repository"] = json!("no-owner")
-            })),
-            ("$.uncovered[0].class", Box::new(|v| v["uncovered"][0]["class"] = json!("probably-fine"))),
-            ("$.uncovered[0].path", Box::new(|v| v["uncovered"][0]["path"] = json!("models/relative.gguf"))),
-            ("$.uncovered", Box::new(|v| {
-                v.as_object_mut().unwrap().remove("uncovered");
-            })),
+            (
+                "$.sources[0].format",
+                Box::new(|v| v["sources"][0]["format"] = json!("research-inventory/1")),
+            ),
+            (
+                "$.sources[0].id",
+                Box::new(|v| v["sources"][0]["id"] = json!("Queue")),
+            ),
+            (
+                "$.sources[1].id",
+                Box::new(|v| v["sources"][1]["id"] = json!("queue")),
+            ),
+            (
+                "$.sources[0].manifest",
+                Box::new(|v| v["sources"][0]["manifest"] = json!("../outside.json")),
+            ),
+            (
+                "$.sources[0].writers",
+                Box::new(|v| v["sources"][0]["writers"] = json!([])),
+            ),
+            (
+                "$.sources[1].artifact",
+                Box::new(|v| {
+                    v["sources"][1]["artifact"]
+                        .as_object_mut()
+                        .unwrap()
+                        .remove("expected_rows");
+                }),
+            ),
+            (
+                "$.sources[1].artifact.destination_directory",
+                Box::new(|v| {
+                    v["sources"][1]["artifact"]["destination_directory"] = json!("models/shards")
+                }),
+            ),
+            (
+                "$.sources[1].artifact.repository",
+                Box::new(|v| v["sources"][1]["artifact"]["repository"] = json!("no-owner")),
+            ),
+            (
+                "$.uncovered[0].class",
+                Box::new(|v| v["uncovered"][0]["class"] = json!("probably-fine")),
+            ),
+            (
+                "$.uncovered[0].path",
+                Box::new(|v| v["uncovered"][0]["path"] = json!("models/relative.gguf")),
+            ),
+            (
+                "$.uncovered",
+                Box::new(|v| {
+                    v.as_object_mut().unwrap().remove("uncovered");
+                }),
+            ),
         ];
         for (expected, mutate) in cases {
             let mut value = scratch.fixture();
             mutate(&mut value);
             let (location, message) = malformed(scratch.load(&value));
-            assert!(location == expected || location == "$", "{expected}: {location} {message}");
+            assert!(
+                location == expected || location == "$",
+                "{expected}: {location} {message}"
+            );
             if expected != "$" && expected != "$.uncovered" {
                 assert_eq!(location, expected, "{message}");
             }
@@ -953,14 +1008,41 @@ mod tests {
         let value = scratch.fixture();
         for (rows, needle) in [
             (format!("{DIGEST}\t3\tshard-1.gguf\n"), "has 1 rows"),
-            (format!("{DIGEST}\t3\tshard-1.gguf\n\n{OTHER}\t0\tshard-2.gguf\n"), "line 2"),
-            (format!("{DIGEST}\t3\tshard-1.gguf\n{}\t0\tshard-2.gguf\n", DIGEST.to_uppercase()), "lowercase"),
-            (format!("{DIGEST}\t-3\tshard-1.gguf\n{OTHER}\t0\tshard-2.gguf\n"), "byte count"),
-            (format!("{DIGEST}\t03\tshard-1.gguf\n{OTHER}\t0\tshard-2.gguf\n"), "byte count"),
-            (format!("{DIGEST}\t3\t../escape.gguf\n{OTHER}\t0\tshard-2.gguf\n"), "file name"),
-            (format!("{DIGEST}\t3\tshard-1.gguf\r\n{OTHER}\t0\tshard-2.gguf\r\n"), "carriage return"),
-            (format!("{DIGEST} 3 shard-1.gguf\n{OTHER}\t0\tshard-2.gguf\n"), "separated by tabs"),
-            (format!("{DIGEST}\t3\tshard-1.gguf\n{OTHER}\t0\tshard-1.gguf\n"), "claimed by both"),
+            (
+                format!("{DIGEST}\t3\tshard-1.gguf\n\n{OTHER}\t0\tshard-2.gguf\n"),
+                "line 2",
+            ),
+            (
+                format!(
+                    "{DIGEST}\t3\tshard-1.gguf\n{}\t0\tshard-2.gguf\n",
+                    DIGEST.to_uppercase()
+                ),
+                "lowercase",
+            ),
+            (
+                format!("{DIGEST}\t-3\tshard-1.gguf\n{OTHER}\t0\tshard-2.gguf\n"),
+                "byte count",
+            ),
+            (
+                format!("{DIGEST}\t03\tshard-1.gguf\n{OTHER}\t0\tshard-2.gguf\n"),
+                "byte count",
+            ),
+            (
+                format!("{DIGEST}\t3\t../escape.gguf\n{OTHER}\t0\tshard-2.gguf\n"),
+                "file name",
+            ),
+            (
+                format!("{DIGEST}\t3\tshard-1.gguf\r\n{OTHER}\t0\tshard-2.gguf\r\n"),
+                "carriage return",
+            ),
+            (
+                format!("{DIGEST} 3 shard-1.gguf\n{OTHER}\t0\tshard-2.gguf\n"),
+                "separated by tabs",
+            ),
+            (
+                format!("{DIGEST}\t3\tshard-1.gguf\n{OTHER}\t0\tshard-1.gguf\n"),
+                "claimed by both",
+            ),
         ] {
             scratch.write("shards/manifest.tsv", &rows);
             let (location, message) = malformed(scratch.load(&value));
@@ -975,14 +1057,23 @@ mod tests {
     fn a_single_file_manifest_must_carry_its_identity() {
         let scratch = Scratch::new("single");
         let value = scratch.fixture();
-        for field in ["repository_revision", "size", "sha256", "local_path", "filename"] {
+        for field in [
+            "repository_revision",
+            "size",
+            "sha256",
+            "local_path",
+            "filename",
+        ] {
             let mut manifest = json!({
                 "repository": "owner/projector", "repository_revision": "abc123",
                 "filename": "mmproj.gguf", "size": 3, "sha256": DIGEST,
                 "local_path": format!("{}/mmproj.gguf", scratch.models()),
             });
             manifest.as_object_mut().unwrap().remove(field);
-            scratch.write("projector-manifest.json", serde_json::to_vec(&manifest).unwrap());
+            scratch.write(
+                "projector-manifest.json",
+                serde_json::to_vec(&manifest).unwrap(),
+            );
             let (location, _) = malformed(scratch.load(&value));
             assert_eq!(location, format!("$.{field}"));
         }

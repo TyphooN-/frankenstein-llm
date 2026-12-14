@@ -61,17 +61,14 @@ impl Doctor {
     /// observed count; when `None`, the GPU count is reported but not enforced
     /// (useful on a host where the card set legitimately varies).
     pub fn run(repo_root: PathBuf, expected_gpus: Option<usize>) -> Self {
-        let mut checks = Vec::new();
-        checks.push(Self::check_repo_readable(&repo_root));
-        checks.push(Self::check_config_readability(&repo_root));
-        checks.push(Self::check_llama_binary(&repo_root));
-        checks.push(Self::check_upstream_pin(&repo_root));
-        checks.push(Self::check_runtime_paths(&repo_root));
-        checks.push(Self::check_gpu_inventory(
-            &repo_root,
-            expected_gpus,
-            expected_gpus.is_some(),
-        ));
+        let checks = vec![
+            Self::check_repo_readable(&repo_root),
+            Self::check_config_readability(&repo_root),
+            Self::check_llama_binary(&repo_root),
+            Self::check_upstream_pin(&repo_root),
+            Self::check_runtime_paths(&repo_root),
+            Self::check_gpu_inventory(&repo_root, expected_gpus, expected_gpus.is_some()),
+        ];
         Self {
             checks,
             repo_root,

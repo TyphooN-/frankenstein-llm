@@ -40,7 +40,8 @@ pub const NOT_PERFORMED: &[&str] = &[
 ];
 
 /// How the run coordinates with writers, stated in every run report.
-pub const LOCK_SEMANTICS: &str = "flock(2) LOCK_EX|LOCK_NB on every inventoried source's writer lock, \
+pub const LOCK_SEMANTICS: &str =
+    "flock(2) LOCK_EX|LOCK_NB on every inventoried source's writer lock, \
 taken before the first artifact path is examined and held until the final report is published; \
 a refusal releases every lock already taken before anything is examined";
 
@@ -247,7 +248,10 @@ pub enum Coverage {
     /// artifact is selected.
     InventorySource { source: String, artifact: String },
     /// Declared impossible to verify, with the reason. Never read.
-    DeclaredUnverifiable { class: UncoveredClass, reason: String },
+    DeclaredUnverifiable {
+        class: UncoveredClass,
+        reason: String,
+    },
     /// Neither inventoried nor declared. Never read.
     Unaccounted,
 }
@@ -752,7 +756,8 @@ pub fn install_cancellation_handlers() -> std::io::Result<()> {
         // pointers to that live local and a null old-action pointer.
         let installed = unsafe {
             let mut action: libc::sigaction = std::mem::zeroed();
-            action.sa_sigaction = record_cancellation as extern "C" fn(libc::c_int) as libc::sighandler_t;
+            action.sa_sigaction =
+                record_cancellation as extern "C" fn(libc::c_int) as libc::sighandler_t;
             action.sa_flags = 0;
             libc::sigemptyset(&mut action.sa_mask);
             libc::sigaction(signal, &action, std::ptr::null_mut())
@@ -835,7 +840,10 @@ mod tests {
                      "files": [file(&second, b"second")]},
                 ],
             });
-            let path = self.write("download-queue.json", &serde_json::to_vec(&manifest).unwrap());
+            let path = self.write(
+                "download-queue.json",
+                &serde_json::to_vec(&manifest).unwrap(),
+            );
             Inventory::single_manifest(&path).unwrap()
         }
     }
@@ -933,7 +941,10 @@ mod tests {
         );
         assert_eq!(report.state, RunState::Complete);
         assert_eq!(report.exit_code, Some(0));
-        assert_eq!(outcomes(&report), [json!("verified-sha256"), json!("verified-sha256")]);
+        assert_eq!(
+            outcomes(&report),
+            [json!("verified-sha256"), json!("verified-sha256")]
+        );
         assert_eq!(report.writer_locks.taken, [lock.display().to_string()]);
         let published: Value =
             serde_json::from_slice(&std::fs::read(&report_path).unwrap()).unwrap();
@@ -986,7 +997,10 @@ mod tests {
         assert_eq!(report.state, RunState::Interrupted);
         assert_eq!(report.interrupted_by_signal, Some(libc::SIGINT));
         assert_eq!(report.exit_code, Some(130));
-        assert_eq!(outcomes(&report), [json!("not-checked"), json!("not-checked")]);
+        assert_eq!(
+            outcomes(&report),
+            [json!("not-checked"), json!("not-checked")]
+        );
         assert_eq!(report.summary.not_checked, 2);
     }
 
@@ -1021,7 +1035,10 @@ mod tests {
             &quiet,
         );
         assert_eq!(report.state, RunState::Complete);
-        assert_eq!(outcomes(&report), [json!("changed-during-read"), json!("verified-sha256")]);
+        assert_eq!(
+            outcomes(&report),
+            [json!("changed-during-read"), json!("verified-sha256")]
+        );
         assert_eq!(report.exit_code, Some(verify::EXIT_INTEGRITY));
     }
 
